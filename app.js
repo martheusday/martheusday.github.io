@@ -83,28 +83,20 @@
     });
   }
 
-  // ---------- 2. FIELD-RECORDER AUDIO DECK ----------
+  // ---------- 2. YOUTUBE MUSIC FIELD-RECORDER AUDIO DECK ----------
   const PLAY_SVG = '<path d="M4 2.5l9.5 5.5L4 13.5V2.5z"/>';
   const PAUSE_SVG = '<path d="M3.5 2.5h3v11h-3v-11zm6 0h3v11h-3v-11z"/>';
 
+  function extractPlaylistId(urlOrId) {
+    if (!urlOrId) return "";
+    const match = String(urlOrId).match(/[?&]list=([a-zA-Z0-9_-]+)/);
+    return match ? match[1] : String(urlOrId).trim();
+  }
+
   function initAudioDeck() {
-    const tracks = (CFG.playlist || []).map((t) => ({ ...t }));
-    let currentIndex = 0;
-    let isPlaying = false;
-    let isDemoPlaying = false;
-    let demoElapsed = 0;
-    let demoDuration = 160;
-    let lastTick = performance.now();
-
-    const audioEl = new Audio();
-    audioEl.preload = "metadata";
-    audioEl.volume = 0.7;
-
-    // Web Audio ambient demo synth (only used when track.src === null)
-    let audioCtx = null;
-    let demoGain = null;
-    let demoNodes = [];
-    let demoAnalyser = null;
+    const musicCfg = CFG.music || {};
+    const playlistUrl = musicCfg.playlistUrl || "";
+    const playlistId = extractPlaylistId(playlistUrl);
 
     const deckEl = $("audioDeck");
     const ledEl = $("deckLed");
@@ -116,282 +108,317 @@
     const volEl = $("volumeBar");
     const listEl = $("tracklist");
     const meterCanvas = $("audioMeter");
+    const countEl = $("playlistCount");
+    const extLink = $("ytExternalLink");
+    const shuffleBtn = $("btnShuffle");
 
     const dockEl = $("miniDock");
     const dockTitle = $("dockTitle");
     const dockTime = $("dockTime");
 
-    function parseDurationStr(str) {
-      if (!str || !str.includes(":")) return 160;
-      const [m, s] = str.split(":").map(Number);
-      return (m || 0) * 60 + (s || 0);
+    if (musicCfg.label) $("deckSourceLabel").textContent = musicCfg.label;
+    if (extLink && playlistId) {
+      extLink.href = `https://music.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`;
     }
 
-    function stopDemoSynth() {
-      demoNodes.forEach((n) => {
-        try { n.stop && n.stop(); } catch (_) {}
-        try { n.disconnect && n.disconnect(); } catch (_) {}
-      });
-      demoNodes = [];
-      isDemoPlaying = false;
-    }
-
-    function startDemoSynth(profile) {
-      stopDemoSynth();
-      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextCtor) return;
-      if (!audioCtx) audioCtx = new AudioContextCtor();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-
-      const master = audioCtx.createGain();
-      master.gain.value = parseFloat(volEl.value) * 0.12;
-      demoGain = master;
-
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = profile === "nocturne" ? 520 : profile === "minimal" ? 680 : 600;
-
-      demoAnalyser = audioCtx.createAnalyser();
-      demoAnalyser.fftSize = 64;
-
-      filter.connect(master);
-      master.connect(demoAnalyser);
-      demoAnalyser.connect(audioCtx.destination);
-
-      // Warm minor-9th / ambient tape chord drones
-      const chords = {
-        warm: [146.83, 220.0, 261.63, 329.63],       // Dm9
-        nocturne: [130.81, 196.0, 233.08, 293.66],   // Cm9
-        minimal: [164.81, 246.94, 293.66, 369.99]    // Em9
-      };
-      const freqs = chords[profile] || chords.warm;
-
-      freqs.forEach((freq, idx) => {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = idx % 2 === 0 ? "triangle" : "sine";
-        osc.frequency.value = freq;
-        osc.detune.value = (idx - 1.5) * 4.5; // gentle analog tape chorus
-
-        // Slow breathing LFO on amplitude
-        const lfo = audioCtx.createOscillator();
-        const lfoGain = audioCtx.createGain();
-        lfo.frequency.value = 0.09 + idx * 0.037;
-        lfoGain.gain.value = 0.08;
-        lfo.connect(lfoGain);
-        lfoGain.connect(g.gain);
-
-        g.gain.value = 0.18;
-        osc.connect(g);
-        g.connect(filter);
-        osc.start();
-        lfo.start();
-        demoNodes.push(osc, lfo, g, lfoGain);
-      });
-
-      demoNodes.push(filter, master);
-      isDemoPlaying = true;
-    }
-
-    function renderTracklist() {
-      listEl.innerHTML = tracks
-        .map(
-          (t, i) => `
-          <li class="track-item ${i === currentIndex ? "active" : ""}" data-idx="${i}">
-            <span class="track-item-name">${String(i + 1).padStart(2, "0")} · ${esc(t.title)}</span>
-            <span class="track-item-dur">${esc(t.duration || "—")}</span>
-          </li>`
-        )
-        .join("");
-
-      listEl.querySelectorAll(".track-item").forEach((item) => {
-        item.addEventListener("click", () => {
-          const idx = Number(item.getAttribute("data-idx"));
-          loadTrack(idx, true);
-        });
-      });
-    }
+    let ytPlayer = null;
+    let ytReady = false;
+    let isPlaying = false;
+    let isShuffled = false;
+    let isScrubbing = false;
+    let videoIds = [];
+    let currentIdx = 0;
+    let consecutiveErrors = 0;
+    const titleCache = {};
 
     function updatePlayIcons() {
       const markup = isPlaying ? PAUSE_SVG : PLAY_SVG;
       $("playIcon").innerHTML = markup;
       $("dockPlayIcon").innerHTML = markup;
       deckEl.classList.toggle("is-playing", isPlaying);
-      ledEl.textContent = isPlaying ? "PLAYING" : "STANDBY";
     }
 
-    function loadTrack(idx, autoPlay) {
-      if (!tracks.length) return;
-      currentIndex = (idx + tracks.length) % tracks.length;
-      const track = tracks[currentIndex];
-
-      stopDemoSynth();
-      audioEl.pause();
-      audioEl.currentTime = 0;
-      demoElapsed = 0;
-      demoDuration = parseDurationStr(track.duration);
-
-      titleEl.textContent = track.title;
-      artistEl.textContent = track.artist || "local track";
-      dockTitle.textContent = track.title;
-      curEl.textContent = "00:00";
-      totEl.textContent = track.duration || "00:00";
-      dockTime.textContent = `00:00 / ${track.duration || "00:00"}`;
-      scrubEl.value = 0;
-
-      if (track.src) {
-        audioEl.src = track.src;
-        audioEl.load();
-      } else {
-        audioEl.removeAttribute("src");
-      }
-
-      renderTracklist();
-
-      if (autoPlay) {
-        playCurrent();
-      } else {
-        isPlaying = false;
-        updatePlayIcons();
-      }
+    function setTrackReadout(title, artist) {
+      const cleanTitle = title || "YouTube Music Playlist";
+      const cleanArtist = artist || "Press play to start";
+      titleEl.textContent = cleanTitle;
+      artistEl.textContent = cleanArtist;
+      dockTitle.textContent = cleanTitle;
     }
 
-    function playCurrent() {
-      const track = tracks[currentIndex];
-      if (!track) return;
-      if (track.src) {
-        stopDemoSynth();
-        audioEl.play().then(() => {
-          isPlaying = true;
-          updatePlayIcons();
-        }).catch(() => {
-          isPlaying = false;
-          updatePlayIcons();
+    function renderTracklist() {
+      if (!videoIds.length) {
+        listEl.innerHTML = `<li class="track-item"><span class="track-item-name">Press play to load queue from YouTube Music</span><span class="track-item-dur">YT</span></li>`;
+        countEl.textContent = "QUEUE";
+        return;
+      }
+      countEl.textContent = `QUEUE (${videoIds.length})`;
+      listEl.innerHTML = videoIds
+        .map((vid, i) => {
+          const cached = titleCache[vid];
+          const label = cached ? cached.title : `Track ${String(i + 1).padStart(2, "0")}`;
+          return `
+          <li class="track-item ${i === currentIdx ? "active" : ""}" data-idx="${i}">
+            <span class="track-item-name">${String(i + 1).padStart(2, "0")} · ${esc(label)}</span>
+            <span class="track-item-dur">${i === currentIdx && isPlaying ? "▶" : "—"}</span>
+          </li>`;
+        })
+        .join("");
+
+      listEl.querySelectorAll(".track-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          const idx = Number(item.getAttribute("data-idx"));
+          if (ytReady && ytPlayer && Number.isFinite(idx)) {
+            consecutiveErrors = 0;
+            ytPlayer.playVideoAt(idx);
+          }
         });
-      } else {
-        startDemoSynth(track.demoProfile);
-        isPlaying = true;
-        updatePlayIcons();
-      }
+      });
     }
 
-    function pauseCurrent() {
-      audioEl.pause();
-      stopDemoSynth();
-      isPlaying = false;
-      updatePlayIcons();
+    // Lazily fetch real titles for the visible queue via CORS-friendly noembed
+    let metaFetched = false;
+    function enrichQueueTitles() {
+      if (metaFetched || !videoIds.length) return;
+      metaFetched = true;
+      const batch = videoIds.slice(0, 35);
+      batch.forEach((vid, idx) => {
+        if (titleCache[vid]) return;
+        setTimeout(() => {
+          fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${encodeURIComponent(vid)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              if (data && data.title) {
+                const author = (data.author_name || "").replace(/\s*-\s*Topic$/i, "");
+                titleCache[vid] = { title: data.title, author };
+                if (videoIds[currentIdx] === vid && titleEl.textContent.startsWith("Track ")) {
+                  setTrackReadout(data.title, author || "YouTube Music");
+                }
+                renderTracklist();
+              }
+            })
+            .catch(() => {});
+        }, idx * 80);
+      });
+    }
+
+    function syncVideoMeta() {
+      if (!ytPlayer || !ytReady) return;
+      try {
+        const list = ytPlayer.getPlaylist();
+        if (Array.isArray(list) && list.length) {
+          const changed = list.length !== videoIds.length;
+          videoIds = list;
+          if (changed) enrichQueueTitles();
+        }
+        const idx = ytPlayer.getPlaylistIndex();
+        if (typeof idx === "number" && idx >= 0) currentIdx = idx;
+
+        const data = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
+        if (data && data.video_id) {
+          const cleanAuthor = (data.author || "").replace(/\s*-\s*Topic$/i, "");
+          if (data.title) {
+            titleCache[data.video_id] = { title: data.title, author: cleanAuthor };
+            setTrackReadout(data.title, cleanAuthor || "YouTube Music");
+          }
+          if (extLink) {
+            extLink.href = `https://music.youtube.com/watch?v=${encodeURIComponent(data.video_id)}&list=${encodeURIComponent(playlistId)}`;
+          }
+        }
+        renderTracklist();
+      } catch (_) {}
+    }
+
+    function mountYouTubePlayer() {
+      if (!playlistId) {
+        ledEl.textContent = "NO PLAYLIST";
+        setTrackReadout("No playlist configured", "Add playlistUrl in config.js");
+        return;
+      }
+
+      if (location.protocol === "file:") {
+        ledEl.textContent = "HTTPS ONLY";
+        setTrackReadout("YouTube Music deck", "Live playback requires https://martheusday.github.io");
+        renderTracklist();
+        return;
+      }
+
+      const initYT = () => {
+        const playerVars = {
+          listType: "playlist",
+          list: playlistId,
+          autoplay: 0,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          rel: 0
+        };
+        if (location.origin && location.origin !== "null") {
+          playerVars.origin = location.origin;
+        }
+
+        ytPlayer = new window.YT.Player("ytPlayerMount", {
+          height: "200",
+          width: "200",
+          playerVars,
+          events: {
+            onReady: (ev) => {
+              ytReady = true;
+              ev.target.setVolume(Number(volEl.value) || 70);
+              ledEl.textContent = "STANDBY";
+              setTrackReadout("Ready — YouTube Music", "Press play to start playlist");
+              syncVideoMeta();
+              setTimeout(syncVideoMeta, 900);
+            },
+            onStateChange: (ev) => {
+              const S = window.YT.PlayerState;
+              if (ev.data === S.PLAYING) {
+                isPlaying = true;
+                consecutiveErrors = 0;
+                ledEl.textContent = "PLAYING";
+                syncVideoMeta();
+              } else if (ev.data === S.PAUSED) {
+                isPlaying = false;
+                ledEl.textContent = "PAUSED";
+              } else if (ev.data === S.BUFFERING) {
+                ledEl.textContent = "BUFFERING";
+                syncVideoMeta();
+              } else if (ev.data === S.CUED) {
+                isPlaying = false;
+                ledEl.textContent = "STANDBY";
+                syncVideoMeta();
+              } else if (ev.data === S.ENDED) {
+                isPlaying = false;
+                ledEl.textContent = "ENDED";
+              }
+              updatePlayIcons();
+              renderTracklist();
+            },
+            onError: () => {
+              // Auto-skip tracks where record labels disable external website playback
+              consecutiveErrors++;
+              if (consecutiveErrors <= 8 && ytPlayer) {
+                artistEl.textContent = "Skipping restricted track…";
+                setTimeout(() => {
+                  try { ytPlayer.nextVideo(); } catch (_) {}
+                }, 450);
+              } else {
+                isPlaying = false;
+                ledEl.textContent = "RESTRICTED";
+                artistEl.textContent = "Open in YT Music ↗ if tracks are label-locked";
+                updatePlayIcons();
+              }
+            }
+          }
+        });
+      };
+
+      if (window.YT && window.YT.Player) {
+        initYT();
+      } else {
+        const prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof prevReady === "function") prevReady();
+          initYT();
+        };
+        const tag = document.createElement("script");
+        tag.src = "https://www.youtube.com/iframe_api";
+        tag.async = true;
+        document.head.appendChild(tag);
+      }
     }
 
     function togglePlay() {
-      if (isPlaying) pauseCurrent();
-      else playCurrent();
+      if (!ytReady || !ytPlayer) return;
+      consecutiveErrors = 0;
+      if (isPlaying) ytPlayer.pauseVideo();
+      else ytPlayer.playVideo();
     }
-
-    audioEl.addEventListener("loadedmetadata", () => {
-      if (Number.isFinite(audioEl.duration)) {
-        const dur = formatTime(audioEl.duration);
-        totEl.textContent = dur;
-        tracks[currentIndex].duration = dur;
-        renderTracklist();
-      }
-    });
-
-    audioEl.addEventListener("ended", () => {
-      loadTrack(currentIndex + 1, true);
-    });
 
     $("btnPlay").addEventListener("click", togglePlay);
     $("dockPlay").addEventListener("click", togglePlay);
-    $("btnPrev").addEventListener("click", () => loadTrack(currentIndex - 1, isPlaying));
-    $("dockPrev").addEventListener("click", () => loadTrack(currentIndex - 1, isPlaying));
-    $("btnNext").addEventListener("click", () => loadTrack(currentIndex + 1, isPlaying));
-    $("dockNext").addEventListener("click", () => loadTrack(currentIndex + 1, isPlaying));
+    $("btnPrev").addEventListener("click", () => {
+      if (!ytReady || !ytPlayer) return;
+      consecutiveErrors = 0;
+      ytPlayer.previousVideo();
+    });
+    $("dockPrev").addEventListener("click", () => {
+      if (!ytReady || !ytPlayer) return;
+      consecutiveErrors = 0;
+      ytPlayer.previousVideo();
+    });
+    $("btnNext").addEventListener("click", () => {
+      if (!ytReady || !ytPlayer) return;
+      consecutiveErrors = 0;
+      ytPlayer.nextVideo();
+    });
+    $("dockNext").addEventListener("click", () => {
+      if (!ytReady || !ytPlayer) return;
+      consecutiveErrors = 0;
+      ytPlayer.nextVideo();
+    });
+
+    if (shuffleBtn) {
+      shuffleBtn.addEventListener("click", () => {
+        isShuffled = !isShuffled;
+        shuffleBtn.classList.toggle("toggled", isShuffled);
+        if (ytReady && ytPlayer && ytPlayer.setShuffle) {
+          ytPlayer.setShuffle(isShuffled);
+        }
+      });
+    }
 
     volEl.addEventListener("input", () => {
-      const v = parseFloat(volEl.value);
-      audioEl.volume = v;
-      if (demoGain) demoGain.gain.value = v * 0.12;
+      if (ytReady && ytPlayer) ytPlayer.setVolume(Number(volEl.value));
     });
 
-    scrubEl.addEventListener("input", () => {
-      const pct = parseFloat(scrubEl.value) / 100;
-      const track = tracks[currentIndex];
-      if (track && track.src && Number.isFinite(audioEl.duration)) {
-        audioEl.currentTime = pct * audioEl.duration;
-      } else {
-        demoElapsed = pct * demoDuration;
+    scrubEl.addEventListener("pointerdown", () => { isScrubbing = true; });
+    scrubEl.addEventListener("pointerup", () => { isScrubbing = false; });
+    scrubEl.addEventListener("change", () => {
+      isScrubbing = false;
+      if (!ytReady || !ytPlayer) return;
+      const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+      if (dur > 0) {
+        ytPlayer.seekTo((parseFloat(scrubEl.value) / 100) * dur, true);
       }
-    });
-
-    // Local audio file picker so user can immediately test their own MP3/OGG/WAV
-    $("localAudioInput").addEventListener("change", (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      const firstNewIndex = tracks.length;
-      files.forEach((file) => {
-        const cleanName = file.name.replace(/\.[^/.]+$/, "");
-        tracks.push({
-          title: cleanName,
-          artist: "local file",
-          duration: "--:--",
-          src: URL.createObjectURL(file)
-        });
-      });
-      loadTrack(firstNewIndex, true);
-      e.target.value = "";
     });
 
     // Show docked mini-player when scrolling past the hero audio deck
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver(
         (entries) => {
-          const entry = entries[0];
-          dockEl.classList.toggle("visible", !entry.isIntersecting);
+          dockEl.classList.toggle("visible", !entries[0].isIntersecting);
         },
         { threshold: 0.1 }
       );
       io.observe(deckEl);
     }
 
-    // Live HiDPI VU / spectrum level meter + timeline updater
+    // Live HiDPI VU meter + playback clock poller
     const barCount = 28;
-    const smoothBars = new Array(barCount).fill(0.08);
+    const smoothBars = new Array(barCount).fill(0.06);
 
     function drawMeter(now) {
-      const dt = Math.min(0.1, (now - lastTick) / 1000);
-      lastTick = now;
-
-      const track = tracks[currentIndex];
-      if (isPlaying) {
-        if (track && track.src && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
-          const cur = audioEl.currentTime;
-          curEl.textContent = formatTime(cur);
-          dockTime.textContent = `${formatTime(cur)} / ${formatTime(audioEl.duration)}`;
-          scrubEl.value = String((cur / audioEl.duration) * 100);
-        } else if (isDemoPlaying) {
-          demoElapsed += dt;
-          if (demoElapsed >= demoDuration) {
-            loadTrack(currentIndex + 1, true);
-          } else {
-            curEl.textContent = formatTime(demoElapsed);
-            dockTime.textContent = `${formatTime(demoElapsed)} / ${formatTime(demoDuration)}`;
-            scrubEl.value = String((demoElapsed / demoDuration) * 100);
+      if (ytReady && ytPlayer && !isScrubbing) {
+        try {
+          const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+          const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+          if (dur > 0) {
+            curEl.textContent = formatTime(cur);
+            totEl.textContent = formatTime(dur);
+            dockTime.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+            scrubEl.value = String(Math.min(100, (cur / dur) * 100));
           }
-        }
+        } catch (_) {}
       }
 
       const { ctx, w, h } = sizeHiDPICanvas(meterCanvas);
       ctx.clearRect(0, 0, w, h);
 
-      const accentColor = getComputedStyle(document.documentElement)
-        .getPropertyValue("--accent")
-        .trim() || "#d48a3b";
-
-      let freqData = null;
-      if (isDemoPlaying && demoAnalyser) {
-        freqData = new Uint8Array(demoAnalyser.frequencyBinCount);
-        demoAnalyser.getByteFrequencyData(freqData);
-      }
+      const accentColor =
+        getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#d48a3b";
 
       const gap = 3;
       const barW = Math.max(2, (w - gap * (barCount - 1)) / barCount);
@@ -399,19 +426,13 @@
       for (let i = 0; i < barCount; i++) {
         let target = 0.06;
         if (isPlaying) {
-          if (freqData && freqData.length) {
-            const idx = Math.floor((i / barCount) * Math.min(freqData.length, 24));
-            target = Math.max(0.1, (freqData[idx] / 255) * 0.95);
-          } else {
-            // Smooth natural movement for local <audio> playback
-            const t = now * 0.004;
-            const wave =
-              0.42 +
-              0.28 * Math.sin(t + i * 0.45) +
-              0.22 * Math.cos(t * 1.7 - i * 0.25);
-            const env = 1 - Math.abs(i / barCount - 0.38) * 0.7;
-            target = Math.max(0.08, Math.min(0.95, wave * env));
-          }
+          const t = now * 0.0042;
+          const wave =
+            0.42 +
+            0.27 * Math.sin(t + i * 0.48) +
+            0.22 * Math.cos(t * 1.65 - i * 0.27);
+          const env = 1 - Math.abs(i / barCount - 0.36) * 0.68;
+          target = Math.max(0.1, Math.min(0.95, wave * env));
         }
         smoothBars[i] += (target - smoothBars[i]) * 0.16;
         const barH = Math.max(2, smoothBars[i] * (h - 4));
@@ -419,7 +440,9 @@
         const y = h - barH;
 
         ctx.fillStyle = isPlaying
-          ? (smoothBars[i] > 0.65 ? accentColor : "rgba(231, 227, 217, 0.42)")
+          ? smoothBars[i] > 0.65
+            ? accentColor
+            : "rgba(231, 227, 217, 0.42)"
           : "rgba(99, 95, 87, 0.35)";
         ctx.fillRect(x, y, barW, barH);
       }
@@ -427,7 +450,8 @@
       requestAnimationFrame(drawMeter);
     }
 
-    loadTrack(0, false);
+    renderTracklist();
+    mountYouTubePlayer();
     requestAnimationFrame(drawMeter);
   }
 
@@ -697,22 +721,57 @@
       link.style.display = "inline-flex";
     }
 
-    // Crisp vector SVG chess pieces (consistent across Windows, Android, iOS & HiDPI)
-    const PIECE_SHAPES = {
-      P: '<path d="M22.5 9a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm-4 10c-2 2.5-3.5 5-3.5 8.5h15c0-3.5-1.5-6-3.5-8.5h-8zm-6 10.5h20v4h-20v-4zm-1.5 5.5h23v3h-23v-3z"/>',
-      R: '<path d="M11 9h4v4h4V9h7v4h4V9h4v8l-3 3v11l3 3v4H11v-4l3-3V20l-3-3V9zm2 11h19m-19 11h19"/>',
-      N: '<path d="M13 38v-3h20v3H13zm3-5c0-6 5-9 6-13-2 .5-4 2-6 3l-2-3c3-4 6-8 10-10l2-2 2 2c6 1 9 7 9 15 0 3-.5 5.5-1.5 8H16zm7-17.5a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z"/>',
-      B: '<path d="M22.5 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm0 5.5c-5 3.5-8 8.5-6.5 14h13c1.5-5.5-1.5-10.5-6.5-14zm-3 5.5l6 6m0-6l-6 6M15 29h15v3.5H15V29zm-3.5 5.5h22V38h-22v-3.5z"/>',
-      Q: '<path d="M9 14l4.5 14h18L36 14l-7.5 8L22.5 11l-6 11L9 14zm3.5 15.5h20V33h-20v-3.5zM11 35h23v3H11v-3z"/><circle cx="9" cy="12" r="2"/><circle cx="22.5" cy="9" r="2"/><circle cx="36" cy="12" r="2"/><circle cx="15.5" cy="12.5" r="1.8"/><circle cx="29.5" cy="12.5" r="1.8"/>',
-      K: '<path d="M22.5 6v7m-3.5-3.5h7M14 29c-4-4-4-11 2-13.5 3.5-1.5 6.5 1 6.5 4 0-3 3-5.5 6.5-4 6 2.5 6 9.5 2 13.5H14zm0 1.5h17V34H14v-3.5zM11.5 35.5h22V38h-22v-2.5z"/>'
-    };
-
+    // Neo-inspired modern Staunton vector pieces (bold silhouettes, subtle 2D shading, crisp contrast)
     function pieceSVG(code) {
-      const isWhite = code[0] === "w";
-      const fill = isWhite ? "#f4f0e6" : "#181715";
-      const stroke = isWhite ? "#1c1b18" : "#d5cfc1";
-      const sw = isWhite ? "1.8" : "1.4";
-      return `<svg class="chess-piece" viewBox="0 0 45 45" aria-hidden="true"><g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${PIECE_SHAPES[code[1]]}</g></svg>`;
+      const isW = code[0] === "w";
+      const t = code[1];
+      const fill = isW ? "#f8f7f3" : "#2f2d2b";
+      const shade = isW ? "rgba(0,0,0,0.11)" : "rgba(0,0,0,0.28)";
+      const stroke = isW ? "#262421" : "#151413";
+      const detail = isW ? "#262421" : "#d6d1c7";
+      const shapes = {
+        P: `
+          <path d="M22.5 9.2c-2.6 0-4.7 2.1-4.7 4.7 0 1.4.6 2.7 1.6 3.5-2.1 1-3.3 2.5-3.3 4.2 0 1 .4 1.9 1.1 2.5-3.3 2.3-5.3 6.1-5.7 11.4 0 .8.6 1.5 1.5 1.5h19c.9 0 1.5-.7 1.5-1.5-.4-5.3-2.4-9.1-5.7-11.4.7-.6 1.1-1.5 1.1-2.5 0-1.7-1.2-3.2-3.3-4.2 1-.8 1.6-2.1 1.6-3.5 0-2.6-2.1-4.7-4.7-4.7z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
+          <path d="M22.5 9.8c2.2 0 4 1.8 4 4.1 0 1.4-.7 2.5-1.6 3.3 1.9.9 3 2.2 3 3.9 0 1-.4 1.8-1 2.4 3 2.1 4.9 5.7 5.3 10.8 0 .5-.3.9-.8.9h-4.6c-.4-5.2-1.8-9.2-4.3-11.5v-13.9z" fill="${shade}"/>
+          <path d="M16.2 24.1h12.6" stroke="${detail}" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+        `,
+        R: `
+          <path d="M12.5 10h4.5v3.5h3.2V10h4.6v3.5H28V10h4.5v7.5l-3.2 2.8v10.2l3.7 3.2V37H12v-3.3l3.7-3.2V20.3l-3.2-2.8V10z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
+          <path d="M25.5 10h7v7.5l-3.2 2.8v10.2l3.7 3.2V37h-6.5v-3.3l-1-3.2V20.3l0-10.3z" fill="${shade}"/>
+          <path d="M15.7 20.3h13.6M15.7 30.5h13.6M13.5 33.7h18" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+        `,
+        N: `
+          <path d="M12 37v-3.2c0-.7.4-1.3 1-1.6 1.8-.9 3.6-3.4 4.1-6.5.2-1.2.1-2.5-.4-3.7-1.7.7-3.4 1.8-4.8 2.4-1 .4-2.1-.1-2.5-1.1l-.7-1.9c-.3-.8 0-1.7.7-2.2 2.9-2.2 5.4-5.5 7.4-8.4.4-.6 1.1-1 1.8-1h.8l1.2-2.5c.3-.6 1.1-.7 1.5-.2l1.8 2.2c5.4.5 9.8 4.4 10.6 10.6.6 4.7-.6 9.8-2.6 13.7.7.4 1.1 1 1.1 1.8V37H12z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
+          <path d="M24 10.8c4.8.7 8.4 4.3 9.1 9.8.5 4.4-.5 9.2-2.4 12.8l.9 1.1V37h-5.8c2-4 3.4-9.2 2.8-14.5-.5-4.3-2.2-8.2-4.6-11.7z" fill="${shade}"/>
+          <circle cx="17.8" cy="15.8" r="1.25" fill="${detail}"/>
+          <path d="M12.6 20.8c.5-.3 1-.3 1.4 0M14.5 33.4h16.2" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.75"/>
+        `,
+        B: `
+          <circle cx="22.5" cy="8.6" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+          <path d="M22.5 11.4c-5.4 3.4-8.2 8.2-7.1 14.3.3 1.7 1.3 3.1 2.7 3.9l-2.3 2.9c-.4.5-.3 1.2.1 1.6L12 37h21l-3.9-2.9c.4-.4.5-1.1.1-1.6l-2.3-2.9c1.4-.8 2.4-2.2 2.7-3.9 1.1-6.1-1.7-10.9-7.1-14.3z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
+          <path d="M22.5 12c4.7 3.2 7.2 7.8 6.3 13.4-.3 1.6-1.2 2.8-2.5 3.6l2.2 2.8 3.6 4.4h-6.8l-2.8-5.5V12z" fill="${shade}"/>
+          <path d="M20.2 18.2l5.4-5.4" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M17.5 29.4h10M15.8 33.4h13.4" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+        `,
+        Q: `
+          <path d="M12.2 37l1.3-4.2L8.5 16.5l5.8 6.3 1.4-9.1 4.8 7.5 2-9.6 2 9.6 4.8-7.5 1.4 9.1 5.8-6.3-5 16.3L32.8 37H12.2z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
+          <path d="M22.5 11.6l2 9.6 4.8-7.5 1.4 9.1 5.8-6.3-5 16.3L32.8 37h-6.6l1-4.2-4.7-21.2z" fill="${shade}"/>
+          <circle cx="8.3" cy="14.6" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+          <circle cx="15.5" cy="11.8" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+          <circle cx="22.5" cy="9.8" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+          <circle cx="29.5" cy="11.8" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+          <circle cx="36.7" cy="14.6" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
+          <path d="M14.2 32.5h16.6M13.2 35h18.6" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+        `,
+        K: `
+          <path d="M22.5 5.8v7.6M19.2 8.9h6.6" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M22.5 6.4v6.4M19.8 8.9h5.4" stroke="${isW ? "#f8f7f3" : "#d6d1c7"}" stroke-width="1" stroke-linecap="round" opacity="0.45"/>
+          <path d="M12.8 37l1.2-3.8c-4.7-3.4-6.3-10.2-3.4-14.5 2.4-3.5 7.4-3.6 10.4-.6l1.5 1.5 1.5-1.5c3-3 8-2.9 10.4.6 2.9 4.3 1.3 11.1-3.4 14.5L32.2 37H12.8z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
+          <path d="M22.5 19.6l1.5-1.5c3-3 8-2.9 10.4.6 2.9 4.3 1.3 11.1-3.4 14.5L32.2 37h-6.8l.9-3.8c2.6-2.8 3.6-7.8 1.5-11.2-.8-1.4-2.8-2.4-5.3-2.4z" fill="${shade}"/>
+          <path d="M22.5 19.8v11.8M14.4 33h16.2M13.6 35.2h17.8" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+        `
+      };
+      return `<svg class="chess-piece" viewBox="0 0 45 45" aria-hidden="true">${shapes[t] || ""}</svg>`;
     }
     const PIECE_VAL = { P: 100, N: 310, B: 325, R: 500, Q: 900, K: 10000 };
     const FILES = "abcdefgh";
@@ -1408,7 +1467,8 @@
       }
     }
 
-    // ---------- POINTER DRAG-AND-DROP + CLICK-TO-MOVE ----------
+    // ---------- POINTER DRAG-AND-DROP + CLICK-TO-MOVE (DELEGATED, NO MID-DRAG DOM REBUILD) ----------
+    const boardEl = $("chessBoard");
     let dragState = null;
 
     function commitPlayerMove(move) {
@@ -1424,7 +1484,7 @@
     }
 
     function squareFromPoint(clientX, clientY) {
-      const rect = $("chessBoard").getBoundingClientRect();
+      const rect = boardEl.getBoundingClientRect();
       if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
         return null;
       }
@@ -1433,34 +1493,88 @@
       return { r: flipped ? 7 - vr : vr, c: flipped ? 7 - vc : vc };
     }
 
+    // Updates selection & legal-move highlights IN PLACE without destroying squares mid-drag
+    function updateSelectionUI() {
+      boardEl.querySelectorAll(".sq").forEach((sq) => {
+        const r = Number(sq.dataset.r);
+        const c = Number(sq.dataset.c);
+        sq.classList.toggle("selected", Boolean(selected && selected.r === r && selected.c === c));
+        const lm = legalTargets.find((m) => m.tr === r && m.tc === c);
+        sq.classList.toggle("legal-move", Boolean(lm && !lm.capture));
+        sq.classList.toggle("legal-capture", Boolean(lm && lm.capture));
+      });
+    }
+
     function cleanupDrag() {
       if (!dragState) return;
       if (dragState.ghost) dragState.ghost.remove();
-      document.querySelectorAll(".sq.drag-over, .sq.dragging-src").forEach((el) => {
+      try { boardEl.releasePointerCapture(dragState.pointerId); } catch (_) {}
+      boardEl.querySelectorAll(".sq.drag-over, .sq.dragging-src").forEach((el) => {
         el.classList.remove("drag-over", "dragging-src");
       });
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
       dragState = null;
     }
 
-    function onPointerMove(e) {
-      if (!dragState) return;
+    boardEl.addEventListener("dragstart", (e) => e.preventDefault());
+
+    boardEl.addEventListener("pointerdown", (e) => {
+      if (gameOver || turn !== "w") return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+
+      const hit = squareFromPoint(e.clientX, e.clientY);
+      if (!hit) return;
+      const { r, c } = hit;
+
+      // Click-to-move: if tapping a legal destination of already-selected piece, commit immediately
+      const targetMove = legalTargets.find((m) => m.tr === r && m.tc === c);
+      if (targetMove) {
+        e.preventDefault();
+        cleanupDrag();
+        commitPlayerMove(targetMove);
+        return;
+      }
+
+      if (colorOf(board[r][c]) === "w") {
+        e.preventDefault();
+        selected = { r, c };
+        const allWhite = legalMovesForColor(board, castling, enPassant, "w");
+        legalTargets = allWhite.filter((m) => m.fr === r && m.fc === c);
+        updateSelectionUI();
+
+        dragState = {
+          pointerId: e.pointerId,
+          r,
+          c,
+          piece: board[r][c],
+          startX: e.clientX,
+          startY: e.clientY,
+          active: false,
+          ghost: null
+        };
+        try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
+      } else {
+        selected = null;
+        legalTargets = [];
+        updateSelectionUI();
+      }
+    });
+
+    boardEl.addEventListener("pointermove", (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
       const dx = e.clientX - dragState.startX;
       const dy = e.clientY - dragState.startY;
-      if (!dragState.active && Math.hypot(dx, dy) < 5) return;
+      if (!dragState.active && Math.hypot(dx, dy) < 3) return;
 
       if (!dragState.active) {
         dragState.active = true;
-        const srcEl = $("chessBoard").querySelector(`[data-r="${dragState.r}"][data-c="${dragState.c}"]`);
+        const srcEl = boardEl.querySelector(`[data-r="${dragState.r}"][data-c="${dragState.c}"]`);
         if (srcEl) srcEl.classList.add("dragging-src");
 
         const ghost = document.createElement("div");
         ghost.className = "drag-ghost";
-        const sqSize = $("chessBoard").getBoundingClientRect().width / 8;
-        ghost.style.width = `${sqSize * 1.1}px`;
-        ghost.style.height = `${sqSize * 1.1}px`;
+        const sqSize = boardEl.getBoundingClientRect().width / 8;
+        ghost.style.width = `${sqSize * 1.12}px`;
+        ghost.style.height = `${sqSize * 1.12}px`;
         ghost.innerHTML = pieceSVG(dragState.piece);
         document.body.appendChild(ghost);
         dragState.ghost = ghost;
@@ -1469,16 +1583,16 @@
       dragState.ghost.style.left = `${e.clientX}px`;
       dragState.ghost.style.top = `${e.clientY}px`;
 
-      document.querySelectorAll(".sq.drag-over").forEach((el) => el.classList.remove("drag-over"));
+      boardEl.querySelectorAll(".sq.drag-over").forEach((el) => el.classList.remove("drag-over"));
       const hover = squareFromPoint(e.clientX, e.clientY);
       if (hover && legalTargets.some((m) => m.tr === hover.r && m.tc === hover.c)) {
-        const hoverEl = $("chessBoard").querySelector(`[data-r="${hover.r}"][data-c="${hover.c}"]`);
+        const hoverEl = boardEl.querySelector(`[data-r="${hover.r}"][data-c="${hover.c}"]`);
         if (hoverEl) hoverEl.classList.add("drag-over");
       }
-    }
+    });
 
-    function onPointerUp(e) {
-      if (!dragState) return;
+    function finishPointer(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
       const wasDragging = dragState.active;
       const originR = dragState.r;
       const originC = dragState.c;
@@ -1493,56 +1607,20 @@
             return;
           }
           if (drop.r === originR && drop.c === originC) {
-            return; // Dropped back on origin square — keep selected for click-to-move
+            return; // Dropped back on origin — keep selected for click-to-move
           }
         }
         selected = null;
         legalTargets = [];
-        renderBoard();
+        updateSelectionUI();
       }
     }
 
-    function handleSquarePointerDown(e, r, c) {
-      if (gameOver || turn !== "w") return;
-      if (e.button !== undefined && e.button !== 0) return;
-
-      // If clicking a legal target of an already-selected piece, move immediately
-      const targetMove = legalTargets.find((m) => m.tr === r && m.tc === c);
-      if (targetMove) {
-        e.preventDefault();
-        commitPlayerMove(targetMove);
-        return;
-      }
-
-      if (colorOf(board[r][c]) === "w") {
-        e.preventDefault();
-        selected = { r, c };
-        const allWhite = legalMovesForColor(board, castling, enPassant, "w");
-        legalTargets = allWhite.filter((m) => m.fr === r && m.fc === c);
-        renderBoard();
-
-        dragState = {
-          r,
-          c,
-          piece: board[r][c],
-          startX: e.clientX,
-          startY: e.clientY,
-          active: false,
-          ghost: null
-        };
-        window.addEventListener("pointermove", onPointerMove);
-        window.addEventListener("pointerup", onPointerUp);
-        window.addEventListener("pointercancel", onPointerUp);
-      } else {
-        selected = null;
-        legalTargets = [];
-        renderBoard();
-      }
-    }
+    boardEl.addEventListener("pointerup", finishPointer);
+    boardEl.addEventListener("pointercancel", finishPointer);
 
     function renderBoard() {
-      const el = $("chessBoard");
-      el.innerHTML = "";
+      boardEl.innerHTML = "";
       for (let vr = 0; vr < 8; vr++) {
         for (let vc = 0; vc < 8; vc++) {
           const r = flipped ? 7 - vr : vr;
@@ -1580,8 +1658,7 @@
             sq.appendChild(fl);
           }
 
-          sq.addEventListener("pointerdown", (e) => handleSquarePointerDown(e, r, c));
-          el.appendChild(sq);
+          boardEl.appendChild(sq);
         }
       }
     }

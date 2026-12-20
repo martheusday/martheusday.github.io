@@ -45,16 +45,16 @@
           <div class="meta-strip" id="metaStrip"></div>
         </div>
 
-        <!-- TACTILE FIELD-RECORDER / MINIDISC AUDIO DECK -->
-        <aside class="audio-deck" id="audioDeck" aria-label="Music player">
+        <!-- TACTILE FIELD-RECORDER / YOUTUBE MUSIC AUDIO DECK -->
+        <aside class="audio-deck" id="audioDeck" aria-label="YouTube Music player">
           <div class="deck-top">
-            <span>AUDIO DECK // 01</span>
-            <span class="deck-led" id="deckLed">STANDBY</span>
+            <span id="deckSourceLabel">YT MUSIC // PLAYLIST</span>
+            <span class="deck-led" id="deckLed">LOADING</span>
           </div>
 
           <div class="deck-screen">
-            <div class="deck-track-title" id="trackTitle">—</div>
-            <div class="deck-track-artist" id="trackArtist">—</div>
+            <div class="deck-track-title" id="trackTitle">Loading playlist…</div>
+            <div class="deck-track-artist" id="trackArtist">YouTube Music</div>
             <div class="deck-meter-wrap">
               <canvas id="audioMeter" aria-hidden="true"></canvas>
             </div>
@@ -76,20 +76,22 @@
               <button type="button" class="icon-btn" id="btnNext" aria-label="Next track" title="Next">
                 <svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2V3zM2 3l7.5 5L2 13V3z"/></svg>
               </button>
+              <button type="button" class="icon-btn" id="btnShuffle" aria-label="Toggle shuffle" title="Shuffle">
+                SHF
+              </button>
             </div>
 
             <label class="volume-wrap">
               <span>VOL</span>
-              <input type="range" id="volumeBar" class="volume-slider" min="0" max="1" step="0.02" value="0.7" aria-label="Volume" />
+              <input type="range" id="volumeBar" class="volume-slider" min="0" max="100" step="2" value="70" aria-label="Volume" />
             </label>
           </div>
 
           <div class="deck-drawer-head">
-            <span>PLAYLIST</span>
-            <label class="file-upload-label" title="Test your own MP3/OGG/WAV right now">
-              + load local audio
-              <input type="file" id="localAudioInput" accept="audio/*" multiple />
-            </label>
+            <span id="playlistCount">QUEUE</span>
+            <a href="#" id="ytExternalLink" class="file-upload-label" target="_blank" rel="noopener" style="text-decoration:none;">
+              yt music ↗
+            </a>
           </div>
           <ul class="tracklist" id="tracklist"></ul>
         </aside>
@@ -249,6 +251,9 @@
       <p class="lightbox-caption" id="lbCaption"></p>
     </div>
   </div>
+
+  <!-- HIDDEN YOUTUBE IFRAME ENGINE (REQUIRED >=200px FOR AUDIO PLAYBACK) -->
+  <div id="ytPlayerMount" class="yt-hidden-host" aria-hidden="true"></div>
 
   <script src="config.js"></script>
   <script src="app.js"></script>

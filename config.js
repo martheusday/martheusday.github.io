@@ -32,36 +32,14 @@ window.SITE_CONFIG = {
   ],
 
   // ------------------------------------------------------------------------
-  // MUSIC PLAYER (YOUR OWN TRACKS)
-  // Drop .mp3 / .ogg / .wav files into a ./music/ folder and set `src`.
-  // Example: src: "./music/night-drive.mp3"
-  // Tracks with `src: null` play a minimal built-in warm tape ambient loop
-  // so the player works immediately before you add your own files.
-  // You can also load local files directly from the "+ add file" button!
+  // YOUTUBE MUSIC PLAYLIST
+  // Paste any Public or Unlisted YouTube / YouTube Music playlist URL here.
+  // Adding or removing songs in YouTube Music updates the site automatically.
   // ------------------------------------------------------------------------
-  playlist: [
-    {
-      title: "Tape Loop 01 — Late Tungsten",
-      artist: "Built-in demo (replace in config.js)",
-      duration: "02:40",
-      src: null,
-      demoProfile: "warm"
-    },
-    {
-      title: "Tape Loop 02 — Rain on Glass",
-      artist: "Built-in demo (replace in config.js)",
-      duration: "03:12",
-      src: null,
-      demoProfile: "nocturne"
-    },
-    {
-      title: "Tape Loop 03 — Quiet Study",
-      artist: "Built-in demo (replace in config.js)",
-      duration: "02:55",
-      src: null,
-      demoProfile: "minimal"
-    }
-  ],
+  music: {
+    playlistUrl: "https://music.youtube.com/playlist?list=PL2Zwdup0HCrb-lVWouoZdYz-vsLDEZs9n",
+    label: "YT MUSIC // PLAYLIST"
+  },
 
   // ------------------------------------------------------------------------
   // CINEMA / FRAMES GALLERY
