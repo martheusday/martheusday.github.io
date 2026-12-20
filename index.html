@@ -1,51 +1,85 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="paper">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>martheusday</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div class="dither-overlay" aria-hidden="true"></div>
+  <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
 
-  <!-- WARM PAPER BOOK-COVER "ENTER" GATE (SOLVES AUTOPLAY CLEANLY) -->
-  <div class="splash-gate" id="splashGate" role="dialog" aria-modal="true" aria-label="Welcome">
-    <div class="splash-card">
-      <div class="splash-tape" aria-hidden="true"></div>
-      <canvas class="splash-sprite" id="splashSprite" width="32" height="32" aria-hidden="true"></canvas>
-      <div class="splash-stamp">no. 021 · personal archive</div>
-      <h1 class="splash-title" id="splashTitle">martheusday</h1>
-      <p class="splash-desc" id="splashLine"></p>
-      <div class="splash-actions">
-        <button type="button" class="splash-enter-btn" id="btnEnterMusic">▶ enter with music</button>
-        <button type="button" class="splash-mute-btn" id="btnEnterMuted">enter quietly</button>
+  <!-- 1. 35MM MANUAL FOCUS VIEWFINDER ENTRY RITUAL -->
+  <div class="focus-gate" id="focusGate" role="dialog" aria-modal="true" aria-label="35mm Viewfinder Entry">
+    <div class="camera-body">
+      <div class="vf-top-hud">
+        <span class="vf-rec">35MM · KODAK 5219</span>
+        <span>f/1.8 · 1/48s · ISO 400</span>
+        <span id="vfDistReadout">DIST: 0.7m (OUT OF FOCUS)</span>
+      </div>
+
+      <div class="vf-window">
+        <div class="vf-scene-layer" id="vfSceneLayer">
+          <canvas id="vfCanvas" aria-hidden="true"></canvas>
+          <div class="vf-hidden-title">
+            <h1 id="vfTitle">martheusday</h1>
+            <p id="vfCaption"></p>
+          </div>
+        </div>
+
+        <!-- Optical Split-Prism Glass Reticle (always sharp) -->
+        <div class="vf-optics" aria-hidden="true">
+          <span class="vf-corner tl"></span>
+          <span class="vf-corner tr"></span>
+          <span class="vf-corner bl"></span>
+          <span class="vf-corner br"></span>
+          <div class="split-prism" id="splitPrism">
+            <div class="prism-half top"><div class="prism-mark" id="prismTop"></div></div>
+            <div class="prism-half bot"><div class="prism-mark" id="prismBot"></div></div>
+          </div>
+          <div class="vf-meter-bar" id="vfMeterBar">-2 · -1 · [ 0 ] · +1 · +2</div>
+        </div>
+      </div>
+
+      <div class="focus-ring-wrap">
+        <div class="focus-scale">
+          <span>0.5m</span>
+          <span>1.2m</span>
+          <span class="sweet-spot">2.4m ▲</span>
+          <span>5.0m</span>
+          <span>∞</span>
+        </div>
+        <input type="range" id="focusSlider" class="focus-slider" min="0" max="100" value="18" aria-label="Manual focus ring" />
+        <div class="focus-hint">
+          <span>drag focus ring to align split-prism</span>
+          <strong id="focusStateLabel">blurry</strong>
+        </div>
+      </div>
+
+      <div class="shutter-row">
+        <button type="button" class="shutter-btn" id="btnShutter">● release shutter · enter with music</button>
+        <button type="button" class="skip-link" id="btnEnterQuiet">enter quietly</button>
       </div>
     </div>
   </div>
 
-  <!-- MAIN COZY WARM-PAPER NEOCITIES PORTAL -->
-  <div class="site-frame">
-
-    <!-- ILLUSTRATED ANIMATED HEADER BANNER -->
-    <header class="hero-banner" id="heroBanner">
-      <canvas id="bannerCanvas" aria-hidden="true"></canvas>
-      <div class="banner-overlay">
-        <div class="banner-top-row">
-          <span class="banner-pill" id="bannerDomain">martheusday.github.io</span>
-          <button type="button" class="theme-toggle-btn" id="btnThemeToggle">☾ night mode</button>
-        </div>
-        <div class="banner-title-block">
-          <p class="banner-name" id="bannerName">martheusday</p>
-          <p class="banner-sub" id="bannerSub"></p>
-        </div>
+  <!-- 2. MAIN STAGGERED ARCHIVAL PAPER COLLAGE -->
+  <div class="desk-wrap">
+    <div class="top-strip">
+      <span id="topDomain">martheusday.github.io // archival zine</span>
+      <div class="top-strip-controls">
+        <span id="localClock">--:-- UTC+8</span>
+        <button type="button" class="strip-btn" id="btnToggleDither">dither: on</button>
+        <button type="button" class="strip-btn" id="btnRefocus">viewfinder</button>
       </div>
-    </header>
+    </div>
 
-    <!-- MOBILE HORIZONTAL TABS -->
-    <nav class="mobile-tabs" aria-label="Pages">
+    <!-- MOBILE TABS -->
+    <nav class="mobile-nav" aria-label="Mobile navigation">
       <button type="button" class="mob-tab active" data-page="home">home</button>
       <button type="button" class="mob-tab" data-page="cinema">cinema</button>
       <button type="button" class="mob-tab" data-page="devices">devices</button>
@@ -54,143 +88,101 @@
       <button type="button" class="mob-tab" data-page="guestbook">guestbook</button>
     </nav>
 
-    <!-- CLEAN 3-COLUMN COZY NEOCITIES LAYOUT -->
-    <div class="cozy-grid">
-
-      <!-- LEFT COLUMN: NAVIGATION + COMPACT YOUTUBE MUSIC DECK -->
+    <div class="collage-grid">
+      <!-- LEFT PAPER COLUMN -->
       <aside class="col-left">
-        <div class="side-card nav-card">
-          <h2 class="side-title">navigation</h2>
-          <nav class="pill-nav" aria-label="Site navigation">
-            <button type="button" class="nav-pill active" data-page="home">
-              <canvas class="nav-icon" data-icon="home" width="16" height="16"></canvas>
-              <span>home</span>
+        <div class="paper-sheet dir-sheet">
+          <h1 class="spaced-heading" id="mastheadTitle">m a r t h e u s d a y</h1>
+          <p class="sub-type">21 · psych · phil · 35mm · ph</p>
+          <hr class="zine-rule" />
+          <nav class="dir-list" aria-label="Directory">
+            <button type="button" class="dir-btn active" data-page="home">
+              <span><span class="arrow">&gt;</span>home</span><span>01</span>
             </button>
-            <button type="button" class="nav-pill" data-page="cinema">
-              <canvas class="nav-icon" data-icon="cinema" width="16" height="16"></canvas>
-              <span>cinema</span>
+            <button type="button" class="dir-btn" data-page="cinema">
+              <span><span class="arrow">·</span>cinema &amp; frames</span><span>02</span>
             </button>
-            <button type="button" class="nav-pill" data-page="devices">
-              <canvas class="nav-icon" data-icon="devices" width="16" height="16"></canvas>
-              <span>devices</span>
+            <button type="button" class="dir-btn" data-page="devices">
+              <span><span class="arrow">·</span>devices / roms</span><span>03</span>
             </button>
-            <button type="button" class="nav-pill" data-page="notes">
-              <canvas class="nav-icon" data-icon="notes" width="16" height="16"></canvas>
-              <span>notes</span>
+            <button type="button" class="dir-btn" data-page="notes">
+              <span><span class="arrow">·</span>psych &amp; phil</span><span>04</span>
             </button>
-            <button type="button" class="nav-pill" data-page="chess">
-              <canvas class="nav-icon" data-icon="chess" width="16" height="16"></canvas>
-              <span>chess</span>
+            <button type="button" class="dir-btn" data-page="chess">
+              <span><span class="arrow">·</span>quiet chess</span><span>05</span>
             </button>
-            <button type="button" class="nav-pill" data-page="guestbook">
-              <canvas class="nav-icon" data-icon="guestbook" width="16" height="16"></canvas>
-              <span>guestbook</span>
+            <button type="button" class="dir-btn" data-page="guestbook">
+              <span><span class="arrow">·</span>guestbook</span><span>06</span>
             </button>
           </nav>
         </div>
 
-        <!-- COMPACT YOUTUBE MUSIC PLAYER -->
-        <div class="side-card audio-deck" id="audioDeck" aria-label="YouTube Music player">
-          <h2 class="side-title" id="deckSourceLabel">now playing</h2>
-          <div class="deck-head-row">
-            <span>yt music</span>
-            <span class="deck-led" id="deckLed">standby</span>
-          </div>
-
-          <div class="cassette-row">
-            <canvas class="reel-sprite" id="reelSprite" width="16" height="16" aria-hidden="true"></canvas>
-            <div class="track-meta-mini">
-              <div class="deck-track-title" id="trackTitle">Loading playlist…</div>
-              <div class="deck-track-artist" id="trackArtist">YouTube Music</div>
-            </div>
-          </div>
-
-          <div class="deck-progress-row">
-            <span id="timeCurrent">00:00</span>
-            <input type="range" id="scrubBar" class="deck-scrub" min="0" max="100" value="0" aria-label="Seek track" />
-            <span id="timeTotal">00:00</span>
-          </div>
-
-          <div class="transport-btns">
-            <button type="button" class="icon-btn" id="btnPrev" aria-label="Previous" title="Previous">
-              <svg viewBox="0 0 16 16"><path d="M3 3h2v10H3V3zm3.5 5L14 3v10L6.5 8z"/></svg>
-            </button>
-            <button type="button" class="icon-btn primary" id="btnPlay" aria-label="Play or pause" title="Play / Pause">
-              <svg id="playIcon" viewBox="0 0 16 16"><path d="M4 2.5l9.5 5.5L4 13.5V2.5z"/></svg>
-            </button>
-            <button type="button" class="icon-btn" id="btnNext" aria-label="Next" title="Next">
-              <svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2V3zM2 3l7.5 5L2 13V3z"/></svg>
-            </button>
-            <button type="button" class="icon-btn" id="btnShuffle" aria-label="Shuffle" title="Shuffle">shf</button>
-          </div>
-
-          <label class="volume-row">
-            <span>vol</span>
-            <input type="range" id="volumeBar" class="volume-slider" min="0" max="100" step="2" value="70" aria-label="Volume" />
-          </label>
-
-          <button type="button" class="queue-toggle" id="btnQueueToggle" aria-expanded="false">
-            <span id="playlistCount">queue</span>
-            <span id="queueArrow">▾</span>
-          </button>
-
-          <div class="tracklist-wrap" id="tracklistWrap">
-            <ul class="tracklist" id="tracklist"></ul>
-            <a href="#" id="ytExternalLink" class="yt-link-row" target="_blank" rel="noopener">open in yt music ↗</a>
-          </div>
+        <div class="paper-sheet">
+          <h2 class="sheet-label">B o o k s &amp; F i l m s</h2>
+          <p class="sheet-sub">things that rewired my head</p>
+          <div class="library-tray" id="libraryTray"></div>
         </div>
       </aside>
 
-      <!-- CENTER COLUMN: MAIN COZY READING STAGE -->
+      <!-- CENTER MANUSCRIPT COLUMN -->
       <main class="col-center">
-        <div>
-          <!-- HOME -->
+        <div class="paper-sheet manuscript">
+          <div class="washi-corner" aria-hidden="true"></div>
+          <div class="rubber-stamp" aria-hidden="true">CASE 021 // UNLOCKED</div>
+
+          <!-- PAGE 01: HOME -->
           <section class="page-pane active" id="page-home">
-            <h2 class="pane-heading" id="welcomeHeading">welcome in!</h2>
-            <p class="pane-caption" id="homeCaption">personal corner · hand-coded html/css/js</p>
+            <h2 class="page-title" id="welcomeTitle">Field Manuscript No. 021</h2>
+            <p class="page-kicker">hand-coded archival zine · hover black bars to declassify</p>
 
             <div class="prose" id="welcomeProse"></div>
 
-            <div class="stamps-ribbon" id="stampsRibbon" aria-label="Decorative stamps"></div>
-
-            <div class="faq-block">
-              <h3>mini faq (sort of):</h3>
-              <div id="faqList"></div>
+            <div class="contact-strip-card">
+              <div class="rebate-line">
+                <span>KODAK 5219 500T</span>
+                <span>021A · 35MM</span>
+              </div>
+              <div class="strip-media" id="homeStillWrap">
+                <canvas id="homeStillCanvas" aria-hidden="true"></canvas>
+              </div>
+              <p class="strip-caption">fig. 01 — studying warm practical light against quiet darkness</p>
             </div>
+
+            <hr class="zine-rule" />
+            <div id="faqList"></div>
           </section>
 
-          <!-- CINEMA -->
+          <!-- PAGE 02: CINEMA -->
           <section class="page-pane" id="page-cinema">
-            <h2 class="pane-heading">cinema &amp; frames</h2>
-            <p class="pane-caption">lighting studies &amp; eyes I keep returning to · click any frame</p>
+            <h2 class="page-title">Cinema &amp; Contact Sheet</h2>
+            <p class="page-kicker">frames, lighting ratios &amp; DPs I keep studying · click any frame</p>
             <div class="frames-grid" id="framesGrid"></div>
-            <div class="study-list" id="cinemaStudy"></div>
+            <hr class="zine-rule" />
+            <div class="study-grid" id="cinemaStudy"></div>
           </section>
 
-          <!-- DEVICES -->
+          <!-- PAGE 03: DEVICES -->
           <section class="page-pane" id="page-devices">
-            <h2 class="pane-heading">devices &amp; modding</h2>
-            <p class="pane-caption">custom roms, root &amp; tinkering under the hood</p>
+            <h2 class="page-title">Under the Hood</h2>
+            <p class="page-kicker">custom roms, unlocked bootloaders &amp; device tinkering</p>
             <div id="deviceList"></div>
           </section>
 
-          <!-- NOTES -->
+          <!-- PAGE 04: NOTES -->
           <section class="page-pane" id="page-notes">
-            <h2 class="pane-heading">psych &amp; philosophy</h2>
-            <p class="pane-caption">margin notes &amp; recurring questions · click to expand</p>
+            <h2 class="page-title">Psychology &amp; Philosophy</h2>
+            <p class="page-kicker">margin notes &amp; recurring questions · select a file</p>
             <div id="notesList"></div>
           </section>
 
-          <!-- CHESS -->
+          <!-- PAGE 05: CHESS -->
           <section class="page-pane" id="page-chess">
-            <h2 class="pane-heading">quiet board</h2>
-            <p class="pane-caption" id="chessEngineTag">you play white · loading stockfish...</p>
-
+            <h2 class="page-title">Quiet Board</h2>
+            <p class="page-kicker" id="chessEngineTag">you play white · loading stockfish...</p>
             <div class="chess-wrap">
               <div class="board-shell">
                 <div class="chess-board" id="chessBoard" aria-label="Interactive chessboard"></div>
               </div>
-
               <div class="chess-meta-row">
                 <div class="chess-status" id="chessStatus">White to move</div>
                 <div class="chess-levels" role="group" aria-label="Engine strength">
@@ -202,93 +194,122 @@
               <p class="chess-comment" id="chessComment">"Drag or click a piece whenever."</p>
               <div class="chess-moves" id="chessMoves">No moves played yet.</div>
               <div class="chess-actions">
-                <button type="button" class="btn accent" id="btnResetChess">new game</button>
-                <button type="button" class="btn" id="btnUndoChess">undo</button>
-                <button type="button" class="btn" id="btnFlipChess">flip board</button>
-                <a href="#" id="chessProfileLink" class="btn" style="display:none; text-decoration:none;" target="_blank" rel="noopener">profile ↗</a>
+                <button type="button" class="zine-btn primary" id="btnResetChess">new game</button>
+                <button type="button" class="zine-btn" id="btnUndoChess">undo</button>
+                <button type="button" class="zine-btn" id="btnFlipChess">flip board</button>
+                <a href="#" id="chessProfileLink" class="zine-btn" style="display:none; text-decoration:none;" target="_blank" rel="noopener">profile ↗</a>
               </div>
-              <p class="prose" id="chessBlurb" style="font-size:0.86rem; color:var(--ink-muted); margin:0;"></p>
+              <p id="chessBlurb" style="font-size:0.78rem; color:var(--ink-muted); margin:0;"></p>
             </div>
           </section>
 
-          <!-- GUESTBOOK & SHRINE -->
+          <!-- PAGE 06: GUESTBOOK -->
           <section class="page-pane" id="page-guestbook">
-            <h2 class="pane-heading">shelf &amp; guestbook</h2>
-            <p class="pane-caption">things I keep returning to + leave a line</p>
-            <div class="shelf-grid" id="shelfGrid"></div>
-
+            <h2 class="page-title">Guestbook</h2>
+            <p class="page-kicker">leave a film recommendation, track, or stray thought</p>
             <form class="gb-form" id="gbForm">
-              <input type="text" id="gbName" class="text-input" placeholder="name" maxlength="28" required />
-              <input type="text" id="gbText" class="text-input" placeholder="film rec, track, or hello..." maxlength="200" required />
-              <button type="submit" class="btn accent">sign</button>
+              <input type="text" id="gbName" class="text-input" placeholder="name / handle" maxlength="28" required />
+              <input type="text" id="gbText" class="text-input" placeholder="write something..." maxlength="200" required />
+              <button type="submit" class="zine-btn primary">sign</button>
             </form>
             <div class="gb-list" id="gbList"></div>
           </section>
         </div>
 
-        <footer class="center-footer">
-          <span id="footerAlias">martheusday · hand-coded</span>
-          <span>best with headphones &amp; a warm drink</span>
-        </footer>
+        <!-- 3. INTERACTIVE 88x31 LIVE MICRO-CANVAS BUTTON WALL -->
+        <div class="paper-sheet button-wall-sheet">
+          <p class="wall-caption">drag your cursor across the 88×31 wall · click the live canvas buttons to re-seed them</p>
+          <div class="button-wall" id="buttonWall"></div>
+        </div>
       </main>
 
-      <!-- RIGHT COLUMN: ANIMATED MASCOT, STATUS, UPDATE LOG & TAPED NOTE -->
+      <!-- RIGHT PAPER COLUMN -->
       <aside class="col-right">
-        <div class="side-card mascot-stage">
-          <h2 class="side-title">status</h2>
-          <div id="mascotMount">
-            <canvas class="mascot-canvas" id="mascotCanvas" width="48" height="41" aria-hidden="true"></canvas>
-          </div>
-          <p class="feeling-line">feeling: <strong id="feelingText">quiet &amp; curious</strong></p>
-          <div class="clock-line" id="localClock">--:-- UTC+8</div>
-          <div class="speech-bubble" id="statusBubble"></div>
+        <div class="paper-sheet">
+          <canvas class="peeking-mascot" id="peekingMascot" width="48" height="38" aria-hidden="true"></canvas>
+          <h2 class="sheet-label">S t a t u s</h2>
+          <p class="sheet-sub" id="feelingSub">feeling: quiet &amp; curious</p>
+          <p style="margin:0; font-size:0.78rem;" id="statusNote"></p>
         </div>
 
-        <div class="side-card">
-          <h2 class="side-title">update log</h2>
+        <div class="paper-sheet">
+          <h2 class="sheet-label">M a r g i n</h2>
+          <p class="sheet-sub">philosophy &amp; cinema</p>
+          <p class="quote-text" id="quoteText"></p>
+          <span class="quote-author" id="quoteAuthor"></span>
+          <button type="button" class="zine-btn" id="btnNextQuote" style="width:100%;">Show me something new!</button>
+        </div>
+
+        <!-- INTERACTIVE RORSCHACH INKBLOT PSYCH CARD -->
+        <div class="paper-sheet">
+          <h2 class="sheet-label">I n k b l o t</h2>
+          <p class="sheet-sub">not scientific, still cool</p>
+          <div class="inkblot-plate">
+            <canvas id="inkblotCanvas" aria-label="Procedural inkblot"></canvas>
+          </div>
+          <div class="inkblot-foot">
+            <span id="blotPlateId">PLATE I</span>
+            <button type="button" class="zine-btn" id="btnNewBlot">new blot ↻</button>
+          </div>
+        </div>
+
+        <div class="paper-sheet">
+          <h2 class="sheet-label">S i t e  L o g</h2>
           <ul class="log-list" id="changelogList"></ul>
         </div>
-
-        <div class="taped-quote">
-          <div class="washi-strip" aria-hidden="true"></div>
-          <p class="quote-text" id="quoteText"></p>
-          <div class="quote-foot">
-            <span id="quoteAuthor"></span>
-            <button type="button" class="tiny-btn" id="btnNextQuote">↻</button>
-          </div>
-        </div>
       </aside>
-
     </div>
   </div>
 
-  <!-- PERSISTENT MOBILE / SCROLLED MINI-PLAYER -->
-  <div class="mini-dock" id="miniDock" aria-label="Docked music controls">
-    <div class="mini-dock-inner">
-      <div class="mini-dock-info">
-        <div class="mini-dock-title" id="dockTitle">—</div>
-        <div class="mini-dock-time" id="dockTime">00:00 / 00:00</div>
+  <!-- 4. SLIDE-OUT CORNER YOUTUBE MUSIC DRAWER -->
+  <aside class="music-drawer" id="musicDrawer" aria-label="YouTube Music player">
+    <button type="button" class="drawer-tab" id="btnDrawerToggle" title="Slide player in/out" aria-label="Toggle music drawer">–</button>
+    <div class="drawer-inner">
+      <div class="drawer-top">
+        <canvas class="reel-sprite" id="reelSprite" width="16" height="16" aria-hidden="true"></canvas>
+        <div class="drawer-meta">
+          <div class="drawer-title" id="trackTitle">Loading playlist…</div>
+          <div class="drawer-artist" id="trackArtist">YouTube Music</div>
+        </div>
+        <span class="drawer-led" id="deckLed">READY</span>
       </div>
-      <div class="mini-dock-btns">
-        <button type="button" class="icon-btn" id="dockPrev" aria-label="Previous">
-          <svg viewBox="0 0 16 16"><path d="M3 3h2v10H3V3zm3.5 5L14 3v10L6.5 8z"/></svg>
-        </button>
-        <button type="button" class="icon-btn primary" id="dockPlay" aria-label="Play or pause">
-          <svg id="dockPlayIcon" viewBox="0 0 16 16"><path d="M4 2.5l9.5 5.5L4 13.5V2.5z"/></svg>
-        </button>
-        <button type="button" class="icon-btn" id="dockNext" aria-label="Next">
-          <svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2V3zM2 3l7.5 5L2 13V3z"/></svg>
-        </button>
+
+      <div class="drawer-scrub-row">
+        <span id="timeCurrent">00:00</span>
+        <input type="range" id="scrubBar" class="deck-scrub" min="0" max="100" value="0" aria-label="Seek" />
+        <span id="timeTotal">00:00</span>
+      </div>
+
+      <div class="drawer-controls">
+        <div class="transport-btns">
+          <button type="button" class="d-btn" id="btnPrev" aria-label="Previous">
+            <svg viewBox="0 0 16 16"><path d="M3 3h2v10H3V3zm3.5 5L14 3v10L6.5 8z"/></svg>
+          </button>
+          <button type="button" class="d-btn primary" id="btnPlay" aria-label="Play or pause">
+            <svg id="playIcon" viewBox="0 0 16 16"><path d="M4 2.5l9.5 5.5L4 13.5V2.5z"/></svg>
+          </button>
+          <button type="button" class="d-btn" id="btnNext" aria-label="Next">
+            <svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2V3zM2 3l7.5 5L2 13V3z"/></svg>
+          </button>
+          <button type="button" class="d-btn" id="btnShuffle" aria-label="Shuffle">SHF</button>
+          <button type="button" class="d-btn" id="btnQueueToggle" aria-label="Toggle queue">Q</button>
+        </div>
+        <input type="range" id="volumeBar" class="vol-slider" min="0" max="100" step="2" value="70" aria-label="Volume" />
+      </div>
+
+      <div class="drawer-queue" id="drawerQueue">
+        <ul class="tracklist" id="tracklist"></ul>
+        <a href="#" id="ytExternalLink" class="yt-ext" target="_blank" rel="noopener">open in yt music ↗</a>
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- LIGHTBOX -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Frame viewer">
     <div class="lightbox-inner">
       <div class="lightbox-bar">
-        <span id="lbMeta">01 // 35mm</span>
-        <button type="button" class="btn" id="lbClose">close [esc]</button>
+        <span id="lbMeta">01A // 35mm</span>
+        <button type="button" class="zine-btn" id="lbClose">close [esc]</button>
       </div>
       <div class="lightbox-stage" id="lbStage"></div>
       <p class="lightbox-caption" id="lbCaption"></p>
