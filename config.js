@@ -5,7 +5,7 @@
 
 window.SITE_CONFIG = {
   // Header & Identity
-  alias: "m. / archive",          // Change to your handle or name
+  alias: "martheusday",           // Your handle / nickname
   tagline: "21 · psych · philosophy · cinema · android modding",
   location: "PH · UTC+8",
   mbti: "INTP",

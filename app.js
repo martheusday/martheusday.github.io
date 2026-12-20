@@ -697,10 +697,23 @@
       link.style.display = "inline-flex";
     }
 
-    const GLYPHS = {
-      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
-      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+    // Crisp vector SVG chess pieces (consistent across Windows, Android, iOS & HiDPI)
+    const PIECE_SHAPES = {
+      P: '<path d="M22.5 9a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm-4 10c-2 2.5-3.5 5-3.5 8.5h15c0-3.5-1.5-6-3.5-8.5h-8zm-6 10.5h20v4h-20v-4zm-1.5 5.5h23v3h-23v-3z"/>',
+      R: '<path d="M11 9h4v4h4V9h7v4h4V9h4v8l-3 3v11l3 3v4H11v-4l3-3V20l-3-3V9zm2 11h19m-19 11h19"/>',
+      N: '<path d="M13 38v-3h20v3H13zm3-5c0-6 5-9 6-13-2 .5-4 2-6 3l-2-3c3-4 6-8 10-10l2-2 2 2c6 1 9 7 9 15 0 3-.5 5.5-1.5 8H16zm7-17.5a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z"/>',
+      B: '<path d="M22.5 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm0 5.5c-5 3.5-8 8.5-6.5 14h13c1.5-5.5-1.5-10.5-6.5-14zm-3 5.5l6 6m0-6l-6 6M15 29h15v3.5H15V29zm-3.5 5.5h22V38h-22v-3.5z"/>',
+      Q: '<path d="M9 14l4.5 14h18L36 14l-7.5 8L22.5 11l-6 11L9 14zm3.5 15.5h20V33h-20v-3.5zM11 35h23v3H11v-3z"/><circle cx="9" cy="12" r="2"/><circle cx="22.5" cy="9" r="2"/><circle cx="36" cy="12" r="2"/><circle cx="15.5" cy="12.5" r="1.8"/><circle cx="29.5" cy="12.5" r="1.8"/>',
+      K: '<path d="M22.5 6v7m-3.5-3.5h7M14 29c-4-4-4-11 2-13.5 3.5-1.5 6.5 1 6.5 4 0-3 3-5.5 6.5-4 6 2.5 6 9.5 2 13.5H14zm0 1.5h17V34H14v-3.5zM11.5 35.5h22V38h-22v-2.5z"/>'
     };
+
+    function pieceSVG(code) {
+      const isWhite = code[0] === "w";
+      const fill = isWhite ? "#f4f0e6" : "#181715";
+      const stroke = isWhite ? "#1c1b18" : "#d5cfc1";
+      const sw = isWhite ? "1.8" : "1.4";
+      return `<svg class="chess-piece" viewBox="0 0 45 45" aria-hidden="true"><g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${PIECE_SHAPES[code[1]]}</g></svg>`;
+    }
     const PIECE_VAL = { P: 100, N: 310, B: 325, R: 500, Q: 900, K: 10000 };
     const FILES = "abcdefgh";
 
@@ -737,6 +750,7 @@
     let castling = { wK: true, wQ: true, bK: true, bQ: true };
     let enPassant = null;
     let gameOver = false;
+    let snapshots = [];
 
     function resetGame() {
       const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
@@ -755,6 +769,7 @@
       castling = { wK: true, wQ: true, bK: true, bQ: true };
       enPassant = null;
       gameOver = false;
+      snapshots = [];
       $("chessStatus").textContent = "White to move";
       $("chessComment").textContent = '"Let\'s just see where the middlegame goes."';
       $("chessMoves").textContent = "No moves played yet.";
@@ -1033,38 +1048,202 @@
       return { oppInCheck, capture: Boolean(m.capture) };
     }
 
+    // Positional Piece-Square Tables (from White's perspective; mirrored for Black)
+    const PST = {
+      P: [
+        [ 0,  0,  0,  0,  0,  0,  0,  0],
+        [50, 50, 50, 50, 50, 50, 50, 50],
+        [10, 10, 20, 30, 30, 20, 10, 10],
+        [ 5,  5, 10, 26, 26, 10,  5,  5],
+        [ 0,  0,  4, 22, 22,  4,  0,  0],
+        [ 5, -5,-10,  0,  0,-10, -5,  5],
+        [ 5, 10, 10,-20,-20, 10, 10,  5],
+        [ 0,  0,  0,  0,  0,  0,  0,  0]
+      ],
+      N: [
+        [-45,-35,-25,-25,-25,-25,-35,-45],
+        [-35,-15,  0,  5,  5,  0,-15,-35],
+        [-25,  5, 12, 16, 16, 12,  5,-25],
+        [-25,  5, 16, 22, 22, 16,  5,-25],
+        [-25,  0, 16, 22, 22, 16,  0,-25],
+        [-25,  5, 12, 16, 16, 12,  5,-25],
+        [-35,-15,  0,  5,  5,  0,-15,-35],
+        [-45,-35,-25,-25,-25,-25,-35,-45]
+      ],
+      B: [
+        [-20,-10,-10,-10,-10,-10,-10,-20],
+        [-10,  0,  0,  0,  0,  0,  0,-10],
+        [-10,  0,  8, 12, 12,  8,  0,-10],
+        [-10,  5,  8, 14, 14,  8,  5,-10],
+        [-10,  0, 12, 14, 14, 12,  0,-10],
+        [-10, 10, 10, 10, 10, 10, 10,-10],
+        [-10,  6,  0,  0,  0,  0,  6,-10],
+        [-20,-10,-10,-10,-10,-10,-10,-20]
+      ],
+      R: [
+        [ 0,  0,  0,  2,  2,  0,  0,  0],
+        [ 6, 12, 12, 12, 12, 12, 12,  6],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [ 0,  0,  4,  8,  8,  4,  0,  0]
+      ],
+      Q: [
+        [-20,-10,-10, -5, -5,-10,-10,-20],
+        [-10,  0,  0,  0,  0,  0,  0,-10],
+        [-10,  0,  5,  5,  5,  5,  0,-10],
+        [ -5,  0,  5,  5,  5,  5,  0, -5],
+        [  0,  0,  5,  5,  5,  5,  0, -5],
+        [-10,  5,  5,  5,  5,  5,  0,-10],
+        [-10,  0,  5,  0,  0,  0,  0,-10],
+        [-20,-10,-10, -5, -5,-10,-10,-20]
+      ],
+      K: [
+        [-30,-40,-40,-50,-50,-40,-40,-30],
+        [-30,-40,-40,-50,-50,-40,-40,-30],
+        [-30,-40,-40,-50,-50,-40,-40,-30],
+        [-30,-40,-40,-50,-50,-40,-40,-30],
+        [-20,-30,-30,-40,-40,-30,-30,-20],
+        [-10,-20,-20,-20,-20,-20,-20,-10],
+        [ 18, 20,  0,  0,  0,  0, 20, 18],
+        [ 20, 30, 12,  0,  0, 12, 30, 20]
+      ]
+    };
+
+    // Static evaluation from Black's perspective (+ = good for Black)
+    function evaluateBoard(b) {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = b[r][c];
+          if (!p) continue;
+          const color = p[0];
+          const t = p[1];
+          const pstVal = color === "w" ? PST[t][r][c] : PST[t][7 - r][c];
+          const val = PIECE_VAL[t] + pstVal;
+          score += color === "b" ? val : -val;
+        }
+      }
+      return score;
+    }
+
+    function orderMoves(b, moves) {
+      return moves.sort((a, z) => {
+        const scoreOf = (m) => {
+          let s = 0;
+          if (m.capture) {
+            const victim = b[m.tr][m.tc] ? PIECE_VAL[typeOf(b[m.tr][m.tc])] : 100;
+            const attacker = b[m.fr][m.fc] ? PIECE_VAL[typeOf(b[m.fr][m.fc])] : 100;
+            s += 1000 + victim * 10 - attacker;
+          }
+          if (m.castle) s += 80;
+          return s;
+        };
+        return scoreOf(z) - scoreOf(a);
+      });
+    }
+
+    // Quiescence search on captures so the bot doesn't hang pieces at search horizon
+    function quiesce(b, cast, ep, alpha, beta, maximizingBlack, qDepth) {
+      const standPat = evaluateBoard(b);
+      if (qDepth <= 0) return standPat;
+
+      if (maximizingBlack) {
+        if (standPat >= beta) return beta;
+        if (standPat > alpha) alpha = standPat;
+        const caps = orderMoves(
+          b,
+          legalMovesForColor(b, cast, ep, "b").filter((m) => m.capture)
+        );
+        for (const m of caps) {
+          const sim = cloneState(b, cast, ep);
+          applyMoveOn(sim, m);
+          const sc = quiesce(sim.b, sim.cast, sim.ep, alpha, beta, false, qDepth - 1);
+          if (sc >= beta) return beta;
+          if (sc > alpha) alpha = sc;
+        }
+        return alpha;
+      } else {
+        if (standPat <= alpha) return alpha;
+        if (standPat < beta) beta = standPat;
+        const caps = orderMoves(
+          b,
+          legalMovesForColor(b, cast, ep, "w").filter((m) => m.capture)
+        );
+        for (const m of caps) {
+          const sim = cloneState(b, cast, ep);
+          applyMoveOn(sim, m);
+          const sc = quiesce(sim.b, sim.cast, sim.ep, alpha, beta, true, qDepth - 1);
+          if (sc <= alpha) return alpha;
+          if (sc < beta) beta = sc;
+        }
+        return beta;
+      }
+    }
+
+    function alphaBeta(b, cast, ep, depth, alpha, beta, maximizingBlack) {
+      if (depth === 0) {
+        return quiesce(b, cast, ep, alpha, beta, maximizingBlack, 2);
+      }
+
+      const color = maximizingBlack ? "b" : "w";
+      const moves = orderMoves(b, legalMovesForColor(b, cast, ep, color));
+
+      if (moves.length === 0) {
+        if (inCheck(b, color)) {
+          return maximizingBlack ? -90000 - depth : 90000 + depth;
+        }
+        return 0; // stalemate
+      }
+
+      if (maximizingBlack) {
+        let best = -Infinity;
+        for (const m of moves) {
+          const sim = cloneState(b, cast, ep);
+          applyMoveOn(sim, m);
+          const val = alphaBeta(sim.b, sim.cast, sim.ep, depth - 1, alpha, beta, false);
+          if (val > best) best = val;
+          if (best > alpha) alpha = best;
+          if (beta <= alpha) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const m of moves) {
+          const sim = cloneState(b, cast, ep);
+          applyMoveOn(sim, m);
+          const val = alphaBeta(sim.b, sim.cast, sim.ep, depth - 1, alpha, beta, true);
+          if (val < best) best = val;
+          if (best < beta) beta = best;
+          if (beta <= alpha) break;
+        }
+        return best;
+      }
+    }
+
     function makeBotMove() {
       if (gameOver || turn !== "b") return;
-      const moves = legalMovesForColor(board, castling, enPassant, "b");
+      const moves = orderMoves(board, legalMovesForColor(board, castling, enPassant, "b"));
       if (!moves.length) return;
 
-      // Chill ~1150-feel evaluator (material + center + small human variance)
+      // 3-ply Alpha-Beta + Quiescence search (~1350–1550 coherent, relaxed strength)
       let bestScore = -Infinity;
       let bestMove = moves[0];
+      let alpha = -Infinity;
+      const beta = Infinity;
 
       for (const m of moves) {
         const sim = cloneState(board, castling, enPassant);
-        const captured = board[m.tr][m.tc];
         applyMoveOn(sim, m);
-
-        let score = (Math.random() - 0.5) * 42; // slight human imperfection
-        if (captured) score += PIECE_VAL[typeOf(captured)] * 1.1;
-        if (m.castle) score += 55;
-        if (inCheck(sim.b, "w")) score += 35;
-
-        // Mild center preference
-        if (m.tr >= 2 && m.tr <= 5 && m.tc >= 2 && m.tc <= 5) score += 22;
-
-        // Avoid hanging the moved piece for free
-        if (isSquareAttacked(sim.b, m.tr, m.tc, "w")) {
-          const movedVal = PIECE_VAL[typeOf(sim.b[m.tr][m.tc])] || 100;
-          score -= movedVal * 0.72;
-        }
-
+        // Tiny 10cp tie-break variance so openings & equal lines stay varied
+        const score = alphaBeta(sim.b, sim.cast, sim.ep, 2, alpha, beta, false) + (Math.random() - 0.5) * 10;
         if (score > bestScore) {
           bestScore = score;
           bestMove = m;
         }
+        if (bestScore > alpha) alpha = bestScore;
       }
 
       const info = executeMove(bestMove);
@@ -1081,8 +1260,16 @@
 
       const targetMove = legalTargets.find((m) => m.tr === r && m.tc === c);
       if (targetMove) {
+        // Save snapshot before White's move so Undo steps cleanly back to White's turn
+        snapshots.push({
+          board: board.map((row) => row.slice()),
+          castling: { ...castling },
+          enPassant: enPassant ? { ...enPassant } : null,
+          lastMove: lastMove ? { ...lastMove } : null,
+          moveHistory: moveHistory.slice()
+        });
         executeMove(targetMove);
-        if (!gameOver) setTimeout(makeBotMove, 340);
+        if (!gameOver) setTimeout(makeBotMove, 180);
         return;
       }
 
@@ -1110,8 +1297,7 @@
 
           const piece = board[r][c];
           if (piece) {
-            sq.textContent = GLYPHS[piece];
-            sq.classList.add(piece[0] === "w" ? "piece-white" : "piece-black");
+            sq.innerHTML = pieceSVG(piece);
           }
 
           if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
@@ -1142,6 +1328,23 @@
     }
 
     $("btnResetChess").addEventListener("click", resetGame);
+    $("btnUndoChess").addEventListener("click", () => {
+      if (!snapshots.length) return;
+      const snap = snapshots.pop();
+      board = snap.board;
+      castling = snap.castling;
+      enPassant = snap.enPassant;
+      lastMove = snap.lastMove;
+      moveHistory = snap.moveHistory;
+      turn = "w";
+      selected = null;
+      legalTargets = [];
+      gameOver = false;
+      $("chessStatus").textContent = "White to move";
+      $("chessComment").textContent = '"Takeback accepted."';
+      updateMoveListUI();
+      renderBoard();
+    });
     $("btnFlipChess").addEventListener("click", () => {
       flipped = !flipped;
       renderBoard();
@@ -1157,7 +1360,7 @@
   function initGuestbook() {
     const KEY = "archive_guestbook_v1";
     const defaults = [
-      { name: "m.", date: "pinned", text: "Leave a film recommendation, a track, or whatever you're thinking about." }
+      { name: CFG.alias || "martheusday", date: "pinned", text: "Leave a film recommendation, a track, or whatever you're thinking about." }
     ];
 
     let entries = defaults;
