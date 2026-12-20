@@ -56,7 +56,7 @@ window.SITE_CONFIG = {
   // Paste that "UC..." ID below and your latest videos will embed automatically.
   youtube: {
     handle: "@cmartheus",
-    channelId: "",
+    channelId: "UCkmCIviDwN5PTy97LvuRUuw",
     // Optional manual YouTube video IDs (the part after ?v=...) if you want to pin specific ones:
     manualVideoIds: [],
     // Blank scroll notes between videos (fill these in with your own words later!)

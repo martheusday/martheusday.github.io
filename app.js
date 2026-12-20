@@ -13,12 +13,130 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
 
-  // ---------- STAGE NAVIGATION ----------
+  // ---------- RETRO PIXEL SOUND ENGINE (WEB AUDIO API) ----------
+  let sfxCtx = null;
+  function getAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!sfxCtx) sfxCtx = new AC();
+    if (sfxCtx.state === "suspended") sfxCtx.resume();
+    return sfxCtx;
+  }
+
+  const SFX = {
+    blip(ch) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const code = ch ? ch.charCodeAt(0) : 65;
+      const freq = 390 + (code % 9) * 18;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      g.gain.setValueAtTime(0.032, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + 0.036);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.04);
+    },
+    button() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(740, ctx.currentTime + 0.045);
+      g.gain.setValueAtTime(0.06, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.055);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.06);
+    },
+    pack() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(115, ctx.currentTime + 0.09);
+      g.gain.setValueAtTime(0.11, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.11);
+    },
+    chessMove() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(280, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(95, ctx.currentTime + 0.06);
+      g.gain.setValueAtTime(0.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.075);
+    },
+    kingFall() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(120, now + 0.28);
+      g.gain.setValueAtTime(0.045, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.31);
+    },
+    victory() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+        g.gain.setValueAtTime(0.04, now + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.22);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now + i * 0.09);
+        osc.stop(now + i * 0.09 + 0.24);
+      });
+    }
+  };
+
+  // Global subtle click animation + retro button sound on .tbtn
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest(".tbtn");
+    if (!btn || btn.disabled) return;
+    SFX.button();
+    btn.classList.add("clicked");
+    setTimeout(() => btn.classList.remove("clicked"), 150);
+  });
+
+  // ---------- STAGE NAVIGATION WITH SMOOTH FADE-OUT / FADE-IN ----------
+  let stageTransitionTimer = null;
   function showStage(name) {
-    document.querySelectorAll(".stage").forEach((el) => {
-      el.classList.toggle("active", el.id === `stage-${name}`);
-    });
-    window.scrollTo({ top: 0, behavior: "instant" });
+    clearTimeout(stageTransitionTimer);
+    const current = document.querySelector(".stage.active");
+    const next = $(`stage-${name}`);
+    if (!next) return;
+    if (current && current !== next) {
+      current.classList.add("leaving");
+      stageTransitionTimer = setTimeout(() => {
+        current.classList.remove("active", "leaving");
+        next.classList.add("active");
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }, 280);
+    } else {
+      document.querySelectorAll(".stage").forEach((el) => el.classList.remove("active", "leaving"));
+      next.classList.add("active");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
   }
 
   document.querySelectorAll("[data-go]").forEach((btn) => {
@@ -80,35 +198,32 @@
     scubaCanvases.forEach((cv) => {
       const ctx = cv.getContext("2d");
       ctx.clearRect(0, 0, 24, 24);
-      // Soft water background
-      ctx.fillStyle = "#4d8299";
-      ctx.fillRect(1, 1, 22, 22);
-      // Rising bubbles
-      ctx.fillStyle = "#d9f2fa";
+      // Rising bubbles (transparent background, zero box!)
+      ctx.fillStyle = "#bfeaf7";
       const by = (scubaFrame * 2) % 8;
       ctx.fillRect(19, 8 - by, 2, 2);
-      ctx.fillRect(4, 11 - ((by + 3) % 8), 1, 1);
+      ctx.fillRect(3, 11 - ((by + 3) % 8), 2, 2);
       // Snorkel tube
       ctx.fillStyle = "#e0b64e";
-      ctx.fillRect(17, 5 + bob, 2, 9);
+      ctx.fillRect(17, 4 + bob, 2, 10);
       ctx.fillRect(14, 13 + bob, 4, 2);
       // Cat ears & head
       ctx.fillStyle = "#231f1a";
-      ctx.fillRect(6, 7 + bob, 3, 3);
-      ctx.fillRect(13, 7 + bob, 3, 3);
+      ctx.fillRect(5, 6 + bob, 4, 4);
+      ctx.fillRect(13, 6 + bob, 4, 4);
       ctx.fillStyle = "#e89a4c";
       ctx.fillRect(6, 9 + bob, 10, 9);
-      ctx.fillRect(7, 8 + bob, 2, 2);
-      ctx.fillRect(13, 8 + bob, 2, 2);
+      ctx.fillRect(6, 7 + bob, 2, 2);
+      ctx.fillRect(14, 7 + bob, 2, 2);
       // Diving goggles!
       ctx.fillStyle = "#231f1a";
-      ctx.fillRect(5, 11 + bob, 12, 4);
+      ctx.fillRect(4, 11 + bob, 14, 4);
       ctx.fillStyle = "#9be2f5";
-      ctx.fillRect(6, 12 + bob, 4, 2);
-      ctx.fillRect(12, 12 + bob, 4, 2);
-      // Little flippers / body
+      ctx.fillRect(5, 12 + bob, 5, 2);
+      ctx.fillRect(12, 12 + bob, 5, 2);
+      // Little wetsuit / body
       ctx.fillStyle = "#a6402e";
-      ctx.fillRect(7, 18 + bob, 8, 3);
+      ctx.fillRect(6, 18 + bob, 10, 4);
     });
   }
 
@@ -271,21 +386,34 @@
   };
 
   let packed = new Set();
+  let suitcaseEditMode = false;
+  const PACK_TILTS = { chess: "-4deg", music: "5deg", scuba: "-3deg", camera: "4deg", phone: "-5deg" };
 
   function renderSuitcaseContents() {
     const box = $("suitcaseInterior");
     const items = Array.from(packed);
+    box.classList.toggle("edit-mode", suitcaseEditMode);
+    $("editModeHint").textContent = suitcaseEditMode && items.length
+      ? "edit mode: tap an item inside the suitcase to take it back out"
+      : "";
+
     if (!items.length) {
       box.innerHTML = `<span class="suitcase-empty-hint" id="suitcaseHint">drop items inside the suitcase</span>`;
     } else {
-      box.innerHTML = items
-        .map((k) => `<button type="button" class="packed-chip" data-remove="${k}">${esc(ITEM_NAMES[k])} <span class="chip-x">×</span></button>`)
-        .join("");
-      box.querySelectorAll("[data-remove]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          packed.delete(btn.getAttribute("data-remove"));
+      box.innerHTML = "";
+      items.forEach((k) => {
+        const obj = document.createElement("div");
+        obj.className = "packed-object";
+        obj.style.setProperty("--tilt", PACK_TILTS[k] || "0deg");
+        obj.title = suitcaseEditMode ? `remove ${ITEM_NAMES[k]}` : ITEM_NAMES[k];
+        renderItemArt(k, obj);
+        obj.addEventListener("click", () => {
+          if (!suitcaseEditMode) return; // Locked inside the suitcase unless editing from confirmation!
+          SFX.button();
+          packed.delete(k);
           renderSuitcaseContents();
         });
+        box.appendChild(obj);
       });
     }
     document.querySelectorAll(".pack-item").forEach((el) => {
@@ -295,6 +423,7 @@
 
   function resetEntranceUI() {
     $("suitcaseZone").classList.remove("closing");
+    suitcaseEditMode = false;
     renderSuitcaseContents();
   }
 
@@ -329,8 +458,8 @@
           dragItem.dragging = true;
           const ghost = document.createElement("div");
           ghost.className = "drag-ghost";
-          ghost.style.width = "64px";
-          ghost.style.height = "64px";
+          ghost.style.width = "88px";
+          ghost.style.height = "88px";
           renderItemArt(key, ghost);
           document.body.appendChild(ghost);
           dragItem.ghost = ghost;
@@ -354,14 +483,15 @@
         if (wasDrag) {
           const rect = dropZone.getBoundingClientRect();
           const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-          if (inside) {
+          if (inside && !packed.has(key)) {
+            SFX.pack();
             packed.add(key);
             renderSuitcaseContents();
           }
-        } else {
-          // Simple click/tap toggles item in or out of the suitcase
-          if (packed.has(key)) packed.delete(key);
-          else packed.add(key);
+        } else if (!packed.has(key)) {
+          // Clicking puts the item firmly into the suitcase (cannot remove directly!)
+          SFX.pack();
+          packed.add(key);
           renderSuitcaseContents();
         }
         dragItem = null;
@@ -378,14 +508,22 @@
       $("confirmSummary").textContent = list.length
         ? `You put: ${list.join(", ")}. Are you sure you want to bring these before going on the adventure?`
         : "Your suitcase is empty! Are you sure you want to go empty-handed?";
-      modal.classList.add("open");
+      setTimeout(() => modal.classList.add("open"), 140);
     });
 
-    $("btnConfirmBack").addEventListener("click", () => modal.classList.remove("open"));
-    $("btnConfirmGo").addEventListener("click", () => {
+    $("btnConfirmBack").addEventListener("click", () => {
       modal.classList.remove("open");
-      $("suitcaseZone").classList.add("closing");
-      setTimeout(() => beginAdventure(), 780);
+      suitcaseEditMode = true;
+      renderSuitcaseContents();
+    });
+    $("btnConfirmGo").addEventListener("click", () => {
+      suitcaseEditMode = false;
+      modal.classList.remove("open");
+      setTimeout(() => {
+        SFX.pack();
+        $("suitcaseZone").classList.add("closing");
+        setTimeout(() => beginAdventure(), 920);
+      }, 180);
     });
   }
 
@@ -642,20 +780,80 @@
     return out;
   }
 
-  function showDialogue(msg, buttonLabel) {
+  // ---------- PIXEL-RPG TYPEWRITER DIALOGUE ENGINE ----------
+  let typingTimer = null;
+  let activeFullMsg = "";
+  let activeOnFinish = null;
+  let isCurrentlyTyping = false;
+
+  function finishTypingNow() {
+    if (!isCurrentlyTyping) return;
+    clearTimeout(typingTimer);
+    isCurrentlyTyping = false;
+    const textEl = $("dialogueText");
+    textEl.textContent = activeFullMsg;
+    textEl.classList.remove("typing");
+    if (typeof activeOnFinish === "function") {
+      const cb = activeOnFinish;
+      activeOnFinish = null;
+      cb();
+    }
+  }
+
+  function showDialogue(msg, buttonLabel, onTypedComplete) {
+    clearTimeout(typingTimer);
     const box = $("gameDialogue");
-    $("dialogueText").textContent = msg;
+    const textEl = $("dialogueText");
     const btn = $("btnDialogueNext");
+
+    activeFullMsg = String(msg || "");
+    isCurrentlyTyping = true;
+    textEl.textContent = "";
+    textEl.classList.add("typing");
+
+    btn.classList.remove("visible");
     if (buttonLabel) {
       btn.style.display = "inline-block";
       btn.textContent = buttonLabel;
     } else {
       btn.style.display = "none";
     }
+
+    activeOnFinish = () => {
+      if (buttonLabel) {
+        setTimeout(() => btn.classList.add("visible"), 220);
+      }
+      if (typeof onTypedComplete === "function") onTypedComplete();
+    };
+
     box.classList.remove("hidden-box");
+
+    let idx = 0;
+    function step() {
+      if (!isCurrentlyTyping) return;
+      if (idx >= activeFullMsg.length) {
+        finishTypingNow();
+        return;
+      }
+      const ch = activeFullMsg[idx++];
+      textEl.textContent += ch;
+      if (ch !== " " && idx % 2 === 1) SFX.blip(ch);
+
+      let delay = 38;
+      if (ch === "," || ch === ";") delay = 150;
+      else if (ch === "." || ch === "?" || ch === "!") delay = 240;
+      typingTimer = setTimeout(step, delay);
+    }
+
+    // Small cinematic beat after box appears before typing starts
+    typingTimer = setTimeout(step, 260);
   }
 
   function hideDialogue() {
+    clearTimeout(typingTimer);
+    isCurrentlyTyping = false;
+    $("dialogueText").classList.remove("typing");
+    $("btnDialogueNext").classList.remove("visible");
     $("gameDialogue").classList.add("hidden-box");
   }
 
@@ -668,25 +866,39 @@
     playerMovesCount = 0; boardLocked = true; kingFallen = false; dialogueStep = 0;
 
     renderChessBoard();
-    showDialogue(TXT.chessIntro1 || "Hello, kamusta ka? Nice to meet you!", "next ▸");
+    hideDialogue();
+    setTimeout(() => {
+      showDialogue(TXT.chessIntro1 || "Hello, kamusta ka? Nice to meet you!", "next ▸");
+    }, 620);
 
     if (chessWired) return;
     chessWired = true;
 
     const boardEl = $("chessBoard");
 
+    // Clicking the dialogue box while typing completes the line smoothly
+    $("gameDialogue").addEventListener("click", (e) => {
+      if (e.target.closest("#btnDialogueNext")) return;
+      if (isCurrentlyTyping) finishTypingNow();
+    });
+
     $("btnDialogueNext").addEventListener("click", () => {
       if (dialogueStep === 0) {
         dialogueStep = 1;
-        showDialogue(TXT.chessIntro2 || "It's nice that you put the chess board in the case. Chess is one of my favorite hobbies.", "close");
+        setTimeout(() => {
+          showDialogue(TXT.chessIntro2 || "It's nice that you put the chess board in the case. Chess is one of my favorite hobbies.", "close");
+        }, 240);
       } else if (dialogueStep === 1) {
         dialogueStep = 2;
-        hideDialogue();
-        boardLocked = false;
+        setTimeout(() => {
+          hideDialogue();
+          setTimeout(() => { boardLocked = false; }, 320);
+        }, 180);
       }
     });
 
     function commitWhiteMove(m) {
+      SFX.chessMove();
       const s = { b: board, cast: castling, ep: enPassant };
       applyMoveOn(s, m);
       castling = s.cast; enPassant = s.ep; lastMove = m;
@@ -696,43 +908,61 @@
       renderChessBoard();
 
       if (playerMovesCount === 1) {
-        // Psychological beat #1: visitor moved a piece!
-        showDialogue(TXT.chessAfterFirstMove || "Ah nice, moving the chess piece huh? Seems like you want to play...", null);
+        // Psychological beat #1: give a pause, type out the reaction, wait so they read it, then reply!
         setTimeout(() => {
-          // Bot plays a natural Black reply
-          const bMoves = legalMoves(board, castling, enPassant, "b");
-          const preferred = bMoves.find((bm) => (bm.fr === 1 && bm.fc === 4 && bm.tr === 3 && bm.tc === 4) || (bm.fr === 1 && bm.fc === 3 && bm.tr === 3 && bm.tc === 3)) || bMoves[0];
-          if (preferred) {
-            const st = { b: board, cast: castling, ep: enPassant };
-            applyMoveOn(st, preferred);
-            castling = st.cast; enPassant = st.ep; lastMove = preferred;
-            renderChessBoard();
-          }
-          setTimeout(() => {
-            hideDialogue();
-            boardLocked = false;
-          }, 850);
-        }, 1250);
+          showDialogue(
+            TXT.chessAfterFirstMove || "Ah nice, moving the chess piece huh? Seems like you want to play...",
+            null,
+            () => {
+              setTimeout(() => {
+                const bMoves = legalMoves(board, castling, enPassant, "b");
+                const preferred = bMoves.find((bm) => (bm.fr === 1 && bm.fc === 4 && bm.tr === 3 && bm.tc === 4) || (bm.fr === 1 && bm.fc === 3 && bm.tr === 3 && bm.tc === 3)) || bMoves[0];
+                if (preferred) {
+                  SFX.chessMove();
+                  const st = { b: board, cast: castling, ep: enPassant };
+                  applyMoveOn(st, preferred);
+                  castling = st.cast; enPassant = st.ep; lastMove = preferred;
+                  renderChessBoard();
+                }
+                setTimeout(() => {
+                  hideDialogue();
+                  setTimeout(() => { boardLocked = false; }, 350);
+                }, 1450);
+              }, 1150);
+            }
+          );
+        }, 420);
       } else if (playerMovesCount >= 2) {
-        // Psychological beat #2: Black King falls over & concedes defeat!
+        // Psychological beat #2: pause -> King falls over -> dialogue types -> hold -> Victory Popup!
         setTimeout(() => {
           kingFallen = true;
+          SFX.kingFall();
           renderChessBoard();
-          showDialogue(TXT.chessConcede || "this game is too hard xD", null);
 
           setTimeout(() => {
-            $("victoryTitle").textContent = TXT.prizePopupTitle || "Congratulations!";
-            $("victoryBody").textContent = TXT.prizePopupBody || "Congratulations, you just won an iPhone 20 Pro Max Ultra Galaxy Mega";
-            $("btnClaimPrize").textContent = TXT.prizePopupButton || "Click this to claim";
-            $("victoryModal").classList.add("open");
-          }, 1350);
-        }, 420);
+            showDialogue(
+              TXT.chessConcede || "this game is too hard xD",
+              null,
+              () => {
+                setTimeout(() => {
+                  $("victoryTitle").textContent = TXT.prizePopupTitle || "Congratulations!";
+                  $("victoryBody").textContent = TXT.prizePopupBody || "Congratulations, you just won an iPhone 20 Pro Max Ultra Galaxy Mega";
+                  $("btnClaimPrize").textContent = TXT.prizePopupButton || "Click this to claim";
+                  SFX.victory();
+                  $("victoryModal").classList.add("open");
+                }, 1750);
+              }
+            );
+          }, 550);
+        }, 520);
       }
     }
 
     $("btnClaimPrize").addEventListener("click", () => {
-      $("victoryModal").classList.remove("open");
-      openPrizeSelector(["scuba", "camera", "phone"], "Choose your prize", "pick one of the three");
+      setTimeout(() => {
+        $("victoryModal").classList.remove("open");
+        openPrizeSelector(["scuba", "camera", "phone"], "Choose your prize", "pick one of the three");
+      }, 220);
     });
 
     // Delegated Pointer Drag-and-Drop + Click-to-Move
