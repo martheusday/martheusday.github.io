@@ -861,9 +861,9 @@
       if (m.epCapture) {
         b[m.fr][m.tc] = null;
       }
-      // Promotion (auto-queen)
+      // Promotion (respects engine underpromotion, defaults to queen)
       if (type === "P" && (m.tr === 0 || m.tr === 7)) {
-        b[m.tr][m.tc] = color + "Q";
+        b[m.tr][m.tc] = color + (m.promo || "Q");
       }
       // Castling rook shift
       if (m.castle === "K") {
@@ -1223,12 +1223,133 @@
       }
     }
 
-    function makeBotMove() {
+    // ---------- STOCKFISH 10 WEB WORKER (WITH AUTOMATIC OFFLINE FALLBACK) ----------
+    const LEVELS = {
+      chill:   { skill: 4,  depth: 6,  movetime: 240, label: "stockfish · chill" },
+      comfort: { skill: 9,  depth: 10, movetime: 420, label: "stockfish · ~1700" },
+      sharp:   { skill: 16, depth: 13, movetime: 680, label: "stockfish · sharp" }
+    };
+    let activeLevel = "comfort";
+    let sfWorker = null;
+    let sfReady = false;
+    let sfPendingTimer = null;
+
+    function updateEngineTag(text) {
+      const tag = $("chessEngineTag");
+      if (tag) tag.textContent = `you play white · ${text}`;
+    }
+
+    function boardToFEN(b, cast, ep, sideToMove) {
+      const rows = [];
+      for (let r = 0; r < 8; r++) {
+        let empty = 0;
+        let line = "";
+        for (let c = 0; c < 8; c++) {
+          const p = b[r][c];
+          if (!p) {
+            empty++;
+          } else {
+            if (empty) { line += String(empty); empty = 0; }
+            line += p[0] === "w" ? p[1] : p[1].toLowerCase();
+          }
+        }
+        if (empty) line += String(empty);
+        rows.push(line);
+      }
+      const castStr =
+        (cast.wK ? "K" : "") + (cast.wQ ? "Q" : "") + (cast.bK ? "k" : "") + (cast.bQ ? "q" : "") || "-";
+      const epStr = ep ? FILES[ep.c] + (8 - ep.r) : "-";
+      const fullmove = Math.floor(moveHistory.length / 2) + 1;
+      return `${rows.join("/")} ${sideToMove} ${castStr} ${epStr} 0 ${fullmove}`;
+    }
+
+    function applyStockfishMove(uci) {
+      if (gameOver || turn !== "b") return;
+      const legal = legalMovesForColor(board, castling, enPassant, "b");
+      if (!legal.length) return;
+
+      const fc = FILES.indexOf(uci[0]);
+      const fr = 8 - Number(uci[1]);
+      const tc = FILES.indexOf(uci[2]);
+      const tr = 8 - Number(uci[3]);
+      const promo = uci[4] ? uci[4].toUpperCase() : null;
+
+      let chosen = legal.find((m) => m.fr === fr && m.fc === fc && m.tr === tr && m.tc === tc);
+      if (!chosen) {
+        makeLocalBotMove();
+        return;
+      }
+      if (promo) chosen = { ...chosen, promo };
+
+      const info = executeMove(chosen);
+      if (!gameOver) {
+        if (info.oppInCheck) $("chessComment").textContent = `"${pick(COMMENTS.check)}"`;
+        else if (info.capture) $("chessComment").textContent = `"${pick(COMMENTS.capture)}"`;
+        else if (moveHistory.length <= 6) $("chessComment").textContent = `"${pick(COMMENTS.opening)}"`;
+        else $("chessComment").textContent = `"${pick(COMMENTS.quiet)}"`;
+      }
+    }
+
+    function initStockfish() {
+      if (typeof Worker === "undefined" || location.protocol === "file:") {
+        updateEngineTag("offline engine");
+        return;
+      }
+      const CDN_URL = "https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js";
+      fetch(CDN_URL)
+        .then((res) => {
+          if (!res.ok) throw new Error("CDN unavailable");
+          return res.blob();
+        })
+        .then((blob) => {
+          const workerUrl = URL.createObjectURL(blob);
+          sfWorker = new Worker(workerUrl);
+          sfWorker.onmessage = (ev) => {
+            const line = String(ev.data || "");
+            if (line === "uciok") {
+              sfReady = true;
+              sfWorker.postMessage(`setoption name Skill Level value ${LEVELS[activeLevel].skill}`);
+              sfWorker.postMessage("isready");
+              updateEngineTag(LEVELS[activeLevel].label);
+            } else if (line.startsWith("bestmove ")) {
+              clearTimeout(sfPendingTimer);
+              const uci = line.split(/\s+/)[1];
+              if (uci && uci !== "(none)") {
+                applyStockfishMove(uci);
+              }
+            }
+          };
+          sfWorker.onerror = () => {
+            sfReady = false;
+            updateEngineTag("offline engine");
+          };
+          sfWorker.postMessage("uci");
+        })
+        .catch(() => {
+          sfReady = false;
+          updateEngineTag("offline engine");
+        });
+    }
+
+    document.querySelectorAll(".lvl-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lvl = btn.getAttribute("data-level");
+        if (!LEVELS[lvl]) return;
+        activeLevel = lvl;
+        document.querySelectorAll(".lvl-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        if (sfReady && sfWorker) {
+          sfWorker.postMessage(`setoption name Skill Level value ${LEVELS[activeLevel].skill}`);
+          updateEngineTag(LEVELS[activeLevel].label);
+        }
+      });
+    });
+
+    function makeLocalBotMove() {
       if (gameOver || turn !== "b") return;
       const moves = orderMoves(board, legalMovesForColor(board, castling, enPassant, "b"));
       if (!moves.length) return;
 
-      // Tiny natural opening book for move 1 so openings feel human and varied
+      // Tiny natural opening book for move 1 when offline
       if (moveHistory.length === 1) {
         const bookMap = {
           e4: ["e5", "c5", "e6", "c6"],
@@ -1248,12 +1369,8 @@
         }
       }
 
-      // 3-ply Alpha-Beta + Quiescence search (~1350–1550 coherent, relaxed strength)
-      // Keep a small aspiration window so near-equal moves get exact scores without
-      // pruned fail-low moves ever winning a random tie-break.
       let bestScore = -Infinity;
       const scored = [];
-
       for (const m of moves) {
         const sim = cloneState(board, castling, enPassant);
         applyMoveOn(sim, m);
@@ -1262,8 +1379,6 @@
         if (score > bestScore) bestScore = score;
         scored.push({ m, score });
       }
-
-      // Pick randomly only among moves within 12 centipawns of the true best move
       const topChoices = scored.filter((item) => item.score >= bestScore - 12);
       const bestMove = pick(topChoices).m;
 
@@ -1276,33 +1391,153 @@
       }
     }
 
-    function handleSquareClick(r, c) {
-      if (gameOver || turn !== "w") return;
+    function makeBotMove() {
+      if (gameOver || turn !== "b") return;
+      if (sfReady && sfWorker) {
+        const cfg = LEVELS[activeLevel];
+        const fen = boardToFEN(board, castling, enPassant, "b");
+        clearTimeout(sfPendingTimer);
+        sfWorker.postMessage(`position fen ${fen}`);
+        sfWorker.postMessage(`go depth ${cfg.depth} movetime ${cfg.movetime}`);
+        // Safety fallback if worker stalls
+        sfPendingTimer = setTimeout(() => {
+          if (!gameOver && turn === "b") makeLocalBotMove();
+        }, 3000);
+      } else {
+        makeLocalBotMove();
+      }
+    }
 
+    // ---------- POINTER DRAG-AND-DROP + CLICK-TO-MOVE ----------
+    let dragState = null;
+
+    function commitPlayerMove(move) {
+      snapshots.push({
+        board: board.map((row) => row.slice()),
+        castling: { ...castling },
+        enPassant: enPassant ? { ...enPassant } : null,
+        lastMove: lastMove ? { ...lastMove } : null,
+        moveHistory: moveHistory.slice()
+      });
+      executeMove(move);
+      if (!gameOver) setTimeout(makeBotMove, 140);
+    }
+
+    function squareFromPoint(clientX, clientY) {
+      const rect = $("chessBoard").getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+        return null;
+      }
+      const vc = Math.min(7, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * 8)));
+      const vr = Math.min(7, Math.max(0, Math.floor(((clientY - rect.top) / rect.height) * 8)));
+      return { r: flipped ? 7 - vr : vr, c: flipped ? 7 - vc : vc };
+    }
+
+    function cleanupDrag() {
+      if (!dragState) return;
+      if (dragState.ghost) dragState.ghost.remove();
+      document.querySelectorAll(".sq.drag-over, .sq.dragging-src").forEach((el) => {
+        el.classList.remove("drag-over", "dragging-src");
+      });
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      dragState = null;
+    }
+
+    function onPointerMove(e) {
+      if (!dragState) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      if (!dragState.active && Math.hypot(dx, dy) < 5) return;
+
+      if (!dragState.active) {
+        dragState.active = true;
+        const srcEl = $("chessBoard").querySelector(`[data-r="${dragState.r}"][data-c="${dragState.c}"]`);
+        if (srcEl) srcEl.classList.add("dragging-src");
+
+        const ghost = document.createElement("div");
+        ghost.className = "drag-ghost";
+        const sqSize = $("chessBoard").getBoundingClientRect().width / 8;
+        ghost.style.width = `${sqSize * 1.1}px`;
+        ghost.style.height = `${sqSize * 1.1}px`;
+        ghost.innerHTML = pieceSVG(dragState.piece);
+        document.body.appendChild(ghost);
+        dragState.ghost = ghost;
+      }
+
+      dragState.ghost.style.left = `${e.clientX}px`;
+      dragState.ghost.style.top = `${e.clientY}px`;
+
+      document.querySelectorAll(".sq.drag-over").forEach((el) => el.classList.remove("drag-over"));
+      const hover = squareFromPoint(e.clientX, e.clientY);
+      if (hover && legalTargets.some((m) => m.tr === hover.r && m.tc === hover.c)) {
+        const hoverEl = $("chessBoard").querySelector(`[data-r="${hover.r}"][data-c="${hover.c}"]`);
+        if (hoverEl) hoverEl.classList.add("drag-over");
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!dragState) return;
+      const wasDragging = dragState.active;
+      const originR = dragState.r;
+      const originC = dragState.c;
+      cleanupDrag();
+
+      if (wasDragging) {
+        const drop = squareFromPoint(e.clientX, e.clientY);
+        if (drop) {
+          const move = legalTargets.find((m) => m.tr === drop.r && m.tc === drop.c);
+          if (move) {
+            commitPlayerMove(move);
+            return;
+          }
+          if (drop.r === originR && drop.c === originC) {
+            return; // Dropped back on origin square — keep selected for click-to-move
+          }
+        }
+        selected = null;
+        legalTargets = [];
+        renderBoard();
+      }
+    }
+
+    function handleSquarePointerDown(e, r, c) {
+      if (gameOver || turn !== "w") return;
+      if (e.button !== undefined && e.button !== 0) return;
+
+      // If clicking a legal target of an already-selected piece, move immediately
       const targetMove = legalTargets.find((m) => m.tr === r && m.tc === c);
       if (targetMove) {
-        // Save snapshot before White's move so Undo steps cleanly back to White's turn
-        snapshots.push({
-          board: board.map((row) => row.slice()),
-          castling: { ...castling },
-          enPassant: enPassant ? { ...enPassant } : null,
-          lastMove: lastMove ? { ...lastMove } : null,
-          moveHistory: moveHistory.slice()
-        });
-        executeMove(targetMove);
-        if (!gameOver) setTimeout(makeBotMove, 180);
+        e.preventDefault();
+        commitPlayerMove(targetMove);
         return;
       }
 
       if (colorOf(board[r][c]) === "w") {
+        e.preventDefault();
         selected = { r, c };
         const allWhite = legalMovesForColor(board, castling, enPassant, "w");
         legalTargets = allWhite.filter((m) => m.fr === r && m.fc === c);
+        renderBoard();
+
+        dragState = {
+          r,
+          c,
+          piece: board[r][c],
+          startX: e.clientX,
+          startY: e.clientY,
+          active: false,
+          ghost: null
+        };
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        window.addEventListener("pointercancel", onPointerUp);
       } else {
         selected = null;
         legalTargets = [];
+        renderBoard();
       }
-      renderBoard();
     }
 
     function renderBoard() {
@@ -1315,10 +1550,13 @@
           const sq = document.createElement("div");
           const isLight = (r + c) % 2 === 0;
           sq.className = "sq " + (isLight ? "light" : "dark");
+          sq.dataset.r = String(r);
+          sq.dataset.c = String(c);
 
           const piece = board[r][c];
           if (piece) {
             sq.innerHTML = pieceSVG(piece);
+            if (piece[0] === "w") sq.classList.add("has-white");
           }
 
           if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
@@ -1342,15 +1580,20 @@
             sq.appendChild(fl);
           }
 
-          sq.addEventListener("click", () => handleSquareClick(r, c));
+          sq.addEventListener("pointerdown", (e) => handleSquarePointerDown(e, r, c));
           el.appendChild(sq);
         }
       }
     }
 
-    $("btnResetChess").addEventListener("click", resetGame);
+    $("btnResetChess").addEventListener("click", () => {
+      clearTimeout(sfPendingTimer);
+      if (sfReady && sfWorker) sfWorker.postMessage("ucinewgame");
+      resetGame();
+    });
     $("btnUndoChess").addEventListener("click", () => {
       if (!snapshots.length) return;
+      clearTimeout(sfPendingTimer);
       const snap = snapshots.pop();
       board = snap.board;
       castling = snap.castling;
@@ -1371,6 +1614,7 @@
       renderBoard();
     });
 
+    initStockfish();
     resetGame();
   }
 

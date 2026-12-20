@@ -147,7 +147,7 @@
           <span class="section-index">05 // Chess</span>
           <h2 class="section-title">Quiet board</h2>
         </div>
-        <span class="section-sub">you play white · casual engine</span>
+        <span class="section-sub" id="chessEngineTag">you play white · loading stockfish...</span>
       </div>
 
       <div class="chess-grid">
@@ -157,8 +157,15 @@
 
         <div class="chess-info">
           <p class="chess-blurb" id="chessBlurb"></p>
-          <div class="chess-status" id="chessStatus">White to move</div>
-          <p class="chess-comment" id="chessComment">"Let's just see where the middlegame goes."</p>
+          <div class="chess-meta-row">
+            <div class="chess-status" id="chessStatus">White to move</div>
+            <div class="chess-levels" role="group" aria-label="Engine strength">
+              <button type="button" class="lvl-btn" data-level="chill">chill</button>
+              <button type="button" class="lvl-btn active" data-level="comfort">~1700</button>
+              <button type="button" class="lvl-btn" data-level="sharp">sharp</button>
+            </div>
+          </div>
+          <p class="chess-comment" id="chessComment">"Drag or click a piece whenever."</p>
           <div class="chess-moves" id="chessMoves">No moves played yet.</div>
           <div class="chess-actions">
             <button type="button" class="btn accent" id="btnResetChess">new game</button>
