@@ -1228,23 +1228,44 @@
       const moves = orderMoves(board, legalMovesForColor(board, castling, enPassant, "b"));
       if (!moves.length) return;
 
+      // Tiny natural opening book for move 1 so openings feel human and varied
+      if (moveHistory.length === 1) {
+        const bookMap = {
+          e4: ["e5", "c5", "e6", "c6"],
+          d4: ["d5", "Nf6", "e6"],
+          Nf3: ["d5", "Nf6", "c5"],
+          c4: ["e5", "Nf6", "c5"]
+        };
+        const replies = bookMap[moveHistory[0]];
+        if (replies) {
+          const wanted = pick(replies);
+          const bookMove = moves.find((m) => notationFor(m, board[m.fr][m.fc], false) === wanted);
+          if (bookMove) {
+            executeMove(bookMove);
+            $("chessComment").textContent = `"${pick(COMMENTS.opening)}"`;
+            return;
+          }
+        }
+      }
+
       // 3-ply Alpha-Beta + Quiescence search (~1350–1550 coherent, relaxed strength)
+      // Keep a small aspiration window so near-equal moves get exact scores without
+      // pruned fail-low moves ever winning a random tie-break.
       let bestScore = -Infinity;
-      let bestMove = moves[0];
-      let alpha = -Infinity;
-      const beta = Infinity;
+      const scored = [];
 
       for (const m of moves) {
         const sim = cloneState(board, castling, enPassant);
         applyMoveOn(sim, m);
-        // Tiny 10cp tie-break variance so openings & equal lines stay varied
-        const score = alphaBeta(sim.b, sim.cast, sim.ep, 2, alpha, beta, false) + (Math.random() - 0.5) * 10;
-        if (score > bestScore) {
-          bestScore = score;
-          bestMove = m;
-        }
-        if (bestScore > alpha) alpha = bestScore;
+        const searchAlpha = bestScore === -Infinity ? -Infinity : bestScore - 18;
+        const score = alphaBeta(sim.b, sim.cast, sim.ep, 2, searchAlpha, Infinity, false);
+        if (score > bestScore) bestScore = score;
+        scored.push({ m, score });
       }
+
+      // Pick randomly only among moves within 12 centipawns of the true best move
+      const topChoices = scored.filter((item) => item.score >= bestScore - 12);
+      const bestMove = pick(topChoices).m;
 
       const info = executeMove(bestMove);
       if (!gameOver) {
