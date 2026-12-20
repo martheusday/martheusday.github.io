@@ -1,9 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="mono">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="color-scheme" content="dark" />
   <title>martheusday</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,215 +10,317 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="grain-layer" aria-hidden="true"></div>
+  <div class="portal-outer">
+    <div class="portal-shell">
 
-  <!-- SLIM STICKY TOP BAR -->
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a href="#about" class="brand">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span id="brandAlias">martheusday</span>
-      </a>
-      <nav class="topnav" aria-label="Primary">
-        <a href="#about">about</a>
-        <a href="#cinema">cinema</a>
-        <a href="#devices">devices</a>
-        <a href="#notes">notes</a>
-        <a href="#chess">chess</a>
-        <a href="#guestbook">guestbook</a>
+      <!-- TOP PORTAL BAR: DOMAIN + MARQUEE TICKER + THEME SKINS -->
+      <header class="portal-topbar">
+        <div class="portal-domain">
+          <span class="live-pip" aria-hidden="true"></span>
+          <span id="portalDomain">martheusday.github.io</span>
+        </div>
+
+        <div class="ticker-wrap" aria-label="Status ticker">
+          <span class="ticker-track" id="tickerTrack"></span>
+        </div>
+
+        <div class="theme-pills" role="group" aria-label="Site skin">
+          <button type="button" class="theme-btn" data-set-theme="mono">mono</button>
+          <button type="button" class="theme-btn" data-set-theme="35mm">35mm</button>
+          <button type="button" class="theme-btn" data-set-theme="paper">paper</button>
+          <button type="button" class="theme-btn" data-set-theme="crt">crt</button>
+        </div>
+      </header>
+
+      <!-- MOBILE HORIZONTAL TAB BAR -->
+      <nav class="mobile-tabs" aria-label="Mobile page navigation">
+        <button type="button" class="mob-tab active" data-page="home">home</button>
+        <button type="button" class="mob-tab" data-page="cinema">cinema</button>
+        <button type="button" class="mob-tab" data-page="devices">devices</button>
+        <button type="button" class="mob-tab" data-page="notes">notes</button>
+        <button type="button" class="mob-tab" data-page="chess">chess</button>
+        <button type="button" class="mob-tab" data-page="guestbook">shrine &amp; gb</button>
       </nav>
+
+      <!-- 2-COLUMN NEOCITIES BODY -->
+      <div class="portal-body">
+
+        <!-- PERSISTENT LEFT RAIL -->
+        <aside class="rail-left">
+          <!-- PROFILE BOX -->
+          <div class="nbox">
+            <div class="nbox-head">
+              <span>ID // PROFILE</span>
+              <span id="profileLoc">PH · UTC+8</span>
+            </div>
+            <div class="profile-top">
+              <div class="avatar-frame" id="avatarFrame">
+                <canvas id="avatarCanvas" aria-hidden="true"></canvas>
+              </div>
+              <div class="profile-id">
+                <h1 class="profile-name" id="profileName">martheusday</h1>
+                <p class="profile-sub">21 · psych · intp · ph</p>
+                <div class="profile-clock" id="localClock">--:--:-- UTC+8</div>
+              </div>
+            </div>
+            <div class="profile-status">
+              <span>status:</span> <em id="profileStatus"></em>
+            </div>
+          </div>
+
+          <!-- DIRECTORY NAV (DESKTOP) -->
+          <div class="nbox dir-box">
+            <div class="nbox-head">
+              <span>DIRECTORY</span>
+              <span>/index</span>
+            </div>
+            <nav class="dir-nav" aria-label="Site directory">
+              <button type="button" class="dir-btn active" data-page="home">
+                <span class="dir-btn-left">home</span><span class="dir-btn-code">01</span>
+              </button>
+              <button type="button" class="dir-btn" data-page="cinema">
+                <span class="dir-btn-left">cinema &amp; frames</span><span class="dir-btn-code">02</span>
+              </button>
+              <button type="button" class="dir-btn" data-page="devices">
+                <span class="dir-btn-left">devices / roms</span><span class="dir-btn-code">03</span>
+              </button>
+              <button type="button" class="dir-btn" data-page="notes">
+                <span class="dir-btn-left">psych &amp; philosophy</span><span class="dir-btn-code">04</span>
+              </button>
+              <button type="button" class="dir-btn" data-page="chess">
+                <span class="dir-btn-left">chess board</span><span class="dir-btn-code">05</span>
+              </button>
+              <button type="button" class="dir-btn" data-page="guestbook">
+                <span class="dir-btn-left">shrine &amp; guestbook</span><span class="dir-btn-code">06</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- YOUTUBE MUSIC AUDIO DECK (PERSISTS ACROSS TABS) -->
+          <div class="nbox audio-deck" id="audioDeck" aria-label="YouTube Music player">
+            <div class="nbox-head">
+              <span id="deckSourceLabel">YT MUSIC // DECK</span>
+              <span class="deck-led" id="deckLed">LOADING</span>
+            </div>
+
+            <div class="deck-screen">
+              <div class="deck-track-title" id="trackTitle">Loading playlist…</div>
+              <div class="deck-track-artist" id="trackArtist">YouTube Music</div>
+              <div class="deck-meter-wrap">
+                <canvas id="audioMeter" aria-hidden="true"></canvas>
+              </div>
+              <div class="deck-progress-row">
+                <span id="timeCurrent">00:00</span>
+                <input type="range" id="scrubBar" class="deck-scrub" min="0" max="100" value="0" aria-label="Seek track" />
+                <span id="timeTotal">00:00</span>
+              </div>
+            </div>
+
+            <div class="deck-controls">
+              <div class="transport-btns">
+                <button type="button" class="icon-btn" id="btnPrev" aria-label="Previous track" title="Previous">
+                  <svg viewBox="0 0 16 16"><path d="M3 3h2v10H3V3zm3.5 5L14 3v10L6.5 8z"/></svg>
+                </button>
+                <button type="button" class="icon-btn primary" id="btnPlay" aria-label="Play or pause" title="Play / Pause">
+                  <svg id="playIcon" viewBox="0 0 16 16"><path d="M4 2.5l9.5 5.5L4 13.5V2.5z"/></svg>
+                </button>
+                <button type="button" class="icon-btn" id="btnNext" aria-label="Next track" title="Next">
+                  <svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2V3zM2 3l7.5 5L2 13V3z"/></svg>
+                </button>
+                <button type="button" class="icon-btn" id="btnShuffle" aria-label="Toggle shuffle" title="Shuffle">
+                  SHF
+                </button>
+              </div>
+              <label class="volume-wrap">
+                <span>VOL</span>
+                <input type="range" id="volumeBar" class="volume-slider" min="0" max="100" step="2" value="70" aria-label="Volume" />
+              </label>
+            </div>
+
+            <div class="deck-drawer-head">
+              <span id="playlistCount">QUEUE</span>
+              <a href="#" id="ytExternalLink" class="mini-ext-link" target="_blank" rel="noopener">yt music ↗</a>
+            </div>
+            <ul class="tracklist" id="tracklist"></ul>
+          </div>
+
+          <!-- MINI SITE CHANGELOG -->
+          <div class="nbox">
+            <div class="nbox-head">
+              <span>SITE LOG</span>
+              <span>v0.2</span>
+            </div>
+            <ul class="log-list" id="changelogList"></ul>
+          </div>
+        </aside>
+
+        <!-- MAIN FRAMED STAGE (SWITCHES PAGES WITHOUT STOPPING MUSIC) -->
+        <main class="stage-main">
+          <div>
+            <!-- PAGE 01: HOME -->
+            <section class="page-pane active" id="page-home">
+              <div class="pane-head">
+                <div>
+                  <span class="pane-kicker">01 // home</span>
+                  <h2 class="pane-title" id="welcomeTitle"></h2>
+                </div>
+                <span class="pane-sub" id="homeTagline"></span>
+              </div>
+
+              <div class="welcome-box" id="bioStack"></div>
+
+              <div class="home-two-col">
+                <div class="nbox">
+                  <div class="nbox-head">
+                    <span>CURRENTLY</span>
+                    <span>live notes</span>
+                  </div>
+                  <ul class="curr-list" id="currentlyList"></ul>
+                </div>
+
+                <div class="nbox quote-box">
+                  <div>
+                    <div class="nbox-head">
+                      <span>MARGIN QUOTE</span>
+                      <span>click to cycle</span>
+                    </div>
+                    <p class="quote-text" id="quoteText"></p>
+                  </div>
+                  <div class="quote-foot">
+                    <span id="quoteAuthor"></span>
+                    <button type="button" class="btn" id="btnNextQuote">next ↻</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="nbox">
+                <div class="nbox-head">
+                  <span>88×31 STAMPS</span>
+                  <span>hand-coded indie web</span>
+                </div>
+                <div class="button-strip" id="pixelBadges"></div>
+              </div>
+            </section>
+
+            <!-- PAGE 02: CINEMA -->
+            <section class="page-pane" id="page-cinema">
+              <div class="pane-head">
+                <div>
+                  <span class="pane-kicker">02 // cinematography</span>
+                  <h2 class="pane-title">Frames, lighting &amp; visual studies</h2>
+                </div>
+                <span class="pane-sub">click any frame to inspect</span>
+              </div>
+
+              <div class="frames-grid" id="framesGrid"></div>
+
+              <div class="nbox">
+                <div class="nbox-head">
+                  <span>EYES I KEEP STUDYING</span>
+                  <span>DPs</span>
+                </div>
+                <div class="study-grid" id="cinemaStudy"></div>
+              </div>
+            </section>
+
+            <!-- PAGE 03: DEVICES -->
+            <section class="page-pane" id="page-devices">
+              <div class="pane-head">
+                <div>
+                  <span class="pane-kicker">03 // under the hood</span>
+                  <h2 class="pane-title">Devices, custom ROMs &amp; modifications</h2>
+                </div>
+                <span class="pane-sub">nothing stays stock for long</span>
+              </div>
+              <div class="device-list" id="deviceList"></div>
+            </section>
+
+            <!-- PAGE 04: PSYCHOLOGY & PHILOSOPHY NOTES -->
+            <section class="page-pane" id="page-notes">
+              <div class="pane-head">
+                <div>
+                  <span class="pane-kicker">04 // psychology &amp; philosophy</span>
+                  <h2 class="pane-title">Margin notes &amp; recurring questions</h2>
+                </div>
+                <span class="pane-sub">click an entry to expand</span>
+              </div>
+              <div class="notes-list" id="notesList"></div>
+            </section>
+
+            <!-- PAGE 05: CHESS -->
+            <section class="page-pane" id="page-chess">
+              <div class="pane-head">
+                <div>
+                  <span class="pane-kicker">05 // chess</span>
+                  <h2 class="pane-title">Quiet board</h2>
+                </div>
+                <span class="pane-sub" id="chessEngineTag">you play white · loading stockfish...</span>
+              </div>
+
+              <div class="chess-grid">
+                <div class="board-shell">
+                  <div class="chess-board" id="chessBoard" aria-label="Interactive chessboard"></div>
+                </div>
+
+                <div class="chess-info">
+                  <p class="chess-blurb" id="chessBlurb"></p>
+                  <div class="chess-meta-row">
+                    <div class="chess-status" id="chessStatus">White to move</div>
+                    <div class="chess-levels" role="group" aria-label="Engine strength">
+                      <button type="button" class="lvl-btn" data-level="chill">chill</button>
+                      <button type="button" class="lvl-btn active" data-level="comfort">~1700</button>
+                      <button type="button" class="lvl-btn" data-level="sharp">sharp</button>
+                    </div>
+                  </div>
+                  <p class="chess-comment" id="chessComment">"Drag or click a piece whenever."</p>
+                  <div class="chess-moves" id="chessMoves">No moves played yet.</div>
+                  <div class="chess-actions">
+                    <button type="button" class="btn accent" id="btnResetChess">new game</button>
+                    <button type="button" class="btn" id="btnUndoChess">undo</button>
+                    <button type="button" class="btn" id="btnFlipChess">flip board</button>
+                    <a href="#" id="chessProfileLink" class="btn" style="display:none; text-decoration:none;" target="_blank" rel="noopener">profile ↗</a>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- PAGE 06: SHRINE & GUESTBOOK -->
+            <section class="page-pane" id="page-guestbook">
+              <div class="pane-head">
+                <div>
+                  <span class="pane-kicker">06 // shrine &amp; guestbook</span>
+                  <h2 class="pane-title">Shelf &amp; margin guestbook</h2>
+                </div>
+                <span class="pane-sub">hand-coded · zero frameworks</span>
+              </div>
+
+              <div class="shelf-grid" id="shelfGrid"></div>
+
+              <div class="nbox">
+                <div class="nbox-head">
+                  <span>SIGN THE GUESTBOOK</span>
+                  <span>leave a track or film rec</span>
+                </div>
+                <form class="gb-form" id="gbForm">
+                  <input type="text" id="gbName" class="text-input" placeholder="name / handle" maxlength="28" required />
+                  <input type="text" id="gbText" class="text-input" placeholder="leave a thought, film rec, or track..." maxlength="200" required />
+                  <button type="submit" class="btn accent">sign</button>
+                </form>
+                <div class="gb-list" id="gbList"></div>
+              </div>
+            </section>
+          </div>
+
+          <footer class="stage-footer">
+            <span id="footerAlias">martheusday · hand-coded html/css/js</span>
+            <span>best experienced with headphones</span>
+          </footer>
+        </main>
+      </div>
     </div>
-  </header>
+  </div>
 
-  <main class="wrap">
-    <!-- 01: ABOUT + AUDIO DECK -->
-    <section id="about" class="section hero-section">
-      <div class="hero-grid">
-        <div>
-          <p class="hero-kicker">
-            <span class="accent-text" id="heroLocation">PH · UTC+8</span>
-            <span id="heroStatus">quietly tinkering &amp; studying framing</span>
-          </p>
-          <h1 class="hero-headline" id="heroHeadline"></h1>
-          <div class="bio-stack" id="bioStack"></div>
-          <div class="meta-strip" id="metaStrip"></div>
-        </div>
-
-        <!-- TACTILE FIELD-RECORDER / YOUTUBE MUSIC AUDIO DECK -->
-        <aside class="audio-deck" id="audioDeck" aria-label="YouTube Music player">
-          <div class="deck-top">
-            <span id="deckSourceLabel">YT MUSIC // PLAYLIST</span>
-            <span class="deck-led" id="deckLed">LOADING</span>
-          </div>
-
-          <div class="deck-screen">
-            <div class="deck-track-title" id="trackTitle">Loading playlist…</div>
-            <div class="deck-track-artist" id="trackArtist">YouTube Music</div>
-            <div class="deck-meter-wrap">
-              <canvas id="audioMeter" aria-hidden="true"></canvas>
-            </div>
-            <div class="deck-progress-row">
-              <span id="timeCurrent">00:00</span>
-              <input type="range" id="scrubBar" class="deck-scrub" min="0" max="100" value="0" aria-label="Seek track" />
-              <span id="timeTotal">00:00</span>
-            </div>
-          </div>
-
-          <div class="deck-controls">
-            <div class="transport-btns">
-              <button type="button" class="icon-btn" id="btnPrev" aria-label="Previous track" title="Previous">
-                <svg viewBox="0 0 16 16"><path d="M3 3h2v10H3V3zm3.5 5L14 3v10L6.5 8z"/></svg>
-              </button>
-              <button type="button" class="icon-btn primary" id="btnPlay" aria-label="Play or pause" title="Play / Pause">
-                <svg id="playIcon" viewBox="0 0 16 16"><path d="M4 2.5l9.5 5.5L4 13.5V2.5z"/></svg>
-              </button>
-              <button type="button" class="icon-btn" id="btnNext" aria-label="Next track" title="Next">
-                <svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2V3zM2 3l7.5 5L2 13V3z"/></svg>
-              </button>
-              <button type="button" class="icon-btn" id="btnShuffle" aria-label="Toggle shuffle" title="Shuffle">
-                SHF
-              </button>
-            </div>
-
-            <label class="volume-wrap">
-              <span>VOL</span>
-              <input type="range" id="volumeBar" class="volume-slider" min="0" max="100" step="2" value="70" aria-label="Volume" />
-            </label>
-          </div>
-
-          <div class="deck-drawer-head">
-            <span id="playlistCount">QUEUE</span>
-            <a href="#" id="ytExternalLink" class="file-upload-label" target="_blank" rel="noopener" style="text-decoration:none;">
-              yt music ↗
-            </a>
-          </div>
-          <ul class="tracklist" id="tracklist"></ul>
-        </aside>
-      </div>
-    </section>
-
-    <!-- 02: CINEMA & FRAMES -->
-    <section id="cinema" class="section">
-      <div class="section-head">
-        <div>
-          <span class="section-index">02 // Cinematography</span>
-          <h2 class="section-title">Frames, lighting &amp; visual studies</h2>
-        </div>
-        <span class="section-sub">click any frame to inspect</span>
-      </div>
-
-      <div class="frames-grid" id="framesGrid"></div>
-
-      <div class="study-block">
-        <p class="sub-label">Cinematographers &amp; eyes I keep returning to</p>
-        <div class="study-grid" id="cinemaStudy"></div>
-      </div>
-    </section>
-
-    <!-- 03: DEVICES & ANDROID MODDING -->
-    <section id="devices" class="section">
-      <div class="section-head">
-        <div>
-          <span class="section-index">03 // Under the hood</span>
-          <h2 class="section-title">Devices, custom ROMs &amp; modifications</h2>
-        </div>
-        <span class="section-sub">nothing stays stock for long</span>
-      </div>
-
-      <div class="device-list" id="deviceList"></div>
-    </section>
-
-    <!-- 04: PSYCHOLOGY & PHILOSOPHY NOTES -->
-    <section id="notes" class="section">
-      <div class="section-head">
-        <div>
-          <span class="section-index">04 // Psychology &amp; Philosophy</span>
-          <h2 class="section-title">Margin notes &amp; recurring questions</h2>
-        </div>
-        <span class="section-sub">select an entry to read</span>
-      </div>
-
-      <div class="notes-list" id="notesList"></div>
-    </section>
-
-    <!-- 05: CHESS CORNER -->
-    <section id="chess" class="section">
-      <div class="section-head">
-        <div>
-          <span class="section-index">05 // Chess</span>
-          <h2 class="section-title">Quiet board</h2>
-        </div>
-        <span class="section-sub" id="chessEngineTag">you play white · loading stockfish...</span>
-      </div>
-
-      <div class="chess-grid">
-        <div class="board-shell">
-          <div class="chess-board" id="chessBoard" aria-label="Interactive chessboard"></div>
-        </div>
-
-        <div class="chess-info">
-          <p class="chess-blurb" id="chessBlurb"></p>
-          <div class="chess-meta-row">
-            <div class="chess-status" id="chessStatus">White to move</div>
-            <div class="chess-levels" role="group" aria-label="Engine strength">
-              <button type="button" class="lvl-btn" data-level="chill">chill</button>
-              <button type="button" class="lvl-btn active" data-level="comfort">~1700</button>
-              <button type="button" class="lvl-btn" data-level="sharp">sharp</button>
-            </div>
-          </div>
-          <p class="chess-comment" id="chessComment">"Drag or click a piece whenever."</p>
-          <div class="chess-moves" id="chessMoves">No moves played yet.</div>
-          <div class="chess-actions">
-            <button type="button" class="btn accent" id="btnResetChess">new game</button>
-            <button type="button" class="btn" id="btnUndoChess">undo</button>
-            <button type="button" class="btn" id="btnFlipChess">flip board</button>
-            <a href="#" id="chessProfileLink" class="btn" style="display:none; text-decoration:none;" target="_blank" rel="noopener">profile ↗</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 06: GUESTBOOK & COLOPHON -->
-    <section id="guestbook" class="section">
-      <div class="section-head">
-        <div>
-          <span class="section-index">06 // Margin &amp; Colophon</span>
-          <h2 class="section-title">Leave a line</h2>
-        </div>
-        <span class="section-sub">neocities-ready · zero frameworks</span>
-      </div>
-
-      <div class="bottom-grid">
-        <div>
-          <form class="gb-form" id="gbForm">
-            <input type="text" id="gbName" class="text-input" placeholder="name / handle" maxlength="28" required />
-            <input type="text" id="gbText" class="text-input" placeholder="leave a thought, film rec, or track..." maxlength="200" required />
-            <button type="submit" class="btn accent">sign</button>
-          </form>
-          <div class="gb-list" id="gbList"></div>
-        </div>
-
-        <aside class="colophon-box">
-          <p>Hand-coded static HTML, CSS, and vanilla JavaScript. No frameworks, no tracking scripts, no bloated templates.</p>
-          <p>Edit <code>config.js</code> to swap in your own handle, MP3 files, stills, device log, and essays. Upload the folder directly to Neocities when ready.</p>
-          <div class="accent-switcher">
-            <span>accent:</span>
-            <button type="button" class="swatch-btn" data-set-accent="amber">amber</button>
-            <button type="button" class="swatch-btn" data-set-accent="crimson">crimson</button>
-            <button type="button" class="swatch-btn" data-set-accent="sage">sage</button>
-            <button type="button" class="swatch-btn" data-set-accent="mono">mono</button>
-          </div>
-        </aside>
-      </div>
-
-      <footer class="site-footer">
-        <span id="footerAlias">martheusday</span>
-        <span>best viewed at night · pure static html/css/js</span>
-      </footer>
-    </section>
-  </main>
-
-  <!-- DOCKED PERSISTENT MINI-PLAYER -->
+  <!-- MOBILE / SCROLLED PERSISTENT MINI-PLAYER -->
   <div class="mini-dock" id="miniDock" aria-label="Docked music controls">
     <div class="mini-dock-inner">
       <div class="mini-dock-info">
@@ -252,7 +353,7 @@
     </div>
   </div>
 
-  <!-- HIDDEN YOUTUBE IFRAME ENGINE (REQUIRED >=200px FOR AUDIO PLAYBACK) -->
+  <!-- HIDDEN YOUTUBE IFRAME ENGINE -->
   <div id="ytPlayerMount" class="yt-hidden-host" aria-hidden="true"></div>
 
   <script src="config.js"></script>

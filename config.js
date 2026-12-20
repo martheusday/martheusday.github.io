@@ -1,51 +1,74 @@
 // ==========================================================================
-// SITE CONFIGURATION — EDIT EVERYTHING PERSONAL HERE
-// Works locally (double-click index.html) and directly on Neocities.
+// MARTHEUSDAY — PERSONAL NEOCITIES-STYLE PORTAL CONFIG
+// Edit anything here to update your site. Zero build tools required.
 // ==========================================================================
 
 window.SITE_CONFIG = {
-  // Header & Identity
-  alias: "martheusday",           // Your handle / nickname
+  alias: "martheusday",
+  domainLabel: "martheusday.github.io",
   tagline: "21 · psych · philosophy · cinema · android modding",
   location: "PH · UTC+8",
-  mbti: "INTP",
-  leaning: "centrist-left",
-  status: "quietly tinkering & studying framing",
+  status: "late night framing, music & 1700 rapid",
 
-  // Accent color preset: "amber" | "crimson" | "sage" | "mono"
-  accentPreset: "amber",
+  // Default theme skin: "mono" | "35mm" | "paper" | "crt"
+  defaultTheme: "mono",
 
-  // Opening editorial intro (keep it dry, honest, human)
-  headline: "Notes on light, the human mind, and things taken apart.",
-  bio: [
-    "I'm 21, currently studying psychology, with a parallel habit of disappearing into philosophy, cinematography, and whatever sits underneath an unlocked Android bootloader.",
-    "I'm learning to shoot and light scenes—mostly obsessed with how shadow, focal length, and framing shift meaning before anyone speaks. On the technical side, I rarely leave a phone stock: custom ROMs, root, kernels, and stripping away bloat just to understand how the machine behaves.",
-    "Average chess player, INTP, roughly centrist-left—trying to stay curious, skeptical of loud certainty, and allergic to clutter."
+  // Optional avatar image (e.g. "./stills/avatar.jpg") — leave null for procedural darkroom aperture graphic
+  avatarImage: null,
+
+  // Slow top ticker lines (pauses on hover)
+  ticker: [
+    "welcome to martheusday.github.io",
+    "21 · psychology · philosophy · cinematography · custom roms",
+    "playing ~1700–1800 chess for comfort, not theory",
+    "intp · centrist-left · allergic to bloat and loud certainty",
+    "hand-coded html/css/js · zero frameworks"
   ],
 
-  // Quick metadata row under bio
-  meta: [
-    { label: "Age", value: "21" },
-    { label: "Studying", value: "Psychology" },
-    { label: "Interests", value: "Cinematography · Philosophy · Custom ROMs" },
-    { label: "Temperament", value: "INTP · Centrist-left · Average chess" }
+  // Home page intro (conversational, grounded, zero corporate fluff)
+  welcomeTitle: "hey — welcome to my corner of the net.",
+  bio: [
+    "I'm 21, currently taking psychology, with an equal habit of getting lost in philosophy, cinematography, and whatever sits underneath an unlocked Android bootloader.",
+    "I'm learning how to shoot and light scenes—obsessed with how shadow, negative space, and focal length shift how a moment feels before anyone speaks. On the tech side, nothing I own stays stock for long: custom ROMs, root, kernels, and stripping away bloat just to understand the machine.",
+    "INTP, roughly centrist-left, and a ~1700–1800 chess player who mostly plays for quiet focus while music runs in the background."
+  ],
+
+  // "Currently" box on Home
+  currently: [
+    { label: "studying", value: "B.S. Psychology + philosophy rabbit holes" },
+    { label: "learning", value: "Cinematography — lighting ratios & framing" },
+    { label: "tinkering", value: "Custom ROMs, root, kernels, debloating" },
+    { label: "playing", value: "~1700–1800 chess (Stockfish tab is live)" }
+  ],
+
+  // Clickable Margin Quotes (Philosophy & Cinema)
+  quotes: [
+    { text: "Cinema is a mosaic made of time.", author: "Andrei Tarkovsky" },
+    { text: "The limits of my language mean the limits of my world.", author: "Ludwig Wittgenstein" },
+    { text: "It's not what you light—it's what you choose not to light.", author: "Cinematography note" },
+    { text: "One must imagine Sisyphus happy.", author: "Albert Camus" },
+    { text: "Knowing yourself is the beginning of all wisdom.", author: "Aristotle" },
+    { text: "Simplicity is about subtracting the obvious and adding the meaningful.", author: "John Maeda" }
+  ],
+
+  // Mini Changelog in Left Sidebar
+  changelog: [
+    { date: "dec 21", text: "rebuilt layout as framed neocities portal + 4 skins" },
+    { date: "dec 21", text: "wired yt music playlist, stockfish 10 & neo pieces" },
+    { date: "dec 21", text: "initial launch on martheusday.github.io" }
   ],
 
   // ------------------------------------------------------------------------
   // YOUTUBE MUSIC PLAYLIST
-  // Paste any Public or Unlisted YouTube / YouTube Music playlist URL here.
-  // Adding or removing songs in YouTube Music updates the site automatically.
   // ------------------------------------------------------------------------
   music: {
     playlistUrl: "https://music.youtube.com/playlist?list=PL2Zwdup0HCrb-lVWouoZdYz-vsLDEZs9n",
-    label: "YT MUSIC // PLAYLIST"
+    label: "YT MUSIC // DECK"
   },
 
   // ------------------------------------------------------------------------
   // CINEMA / FRAMES GALLERY
-  // To use your own stills or favorite frames, put images in ./stills/
-  // and set `image: "./stills/frame01.jpg"`. Leave `image: null` to display
-  // the procedural lighting study placeholders until you swap yours in.
+  // Put your own photos in ./stills/ and set `image: "./stills/frame01.jpg"`
   // ------------------------------------------------------------------------
   frames: [
     {
@@ -54,7 +77,7 @@ window.SITE_CONFIG = {
       spec: "35mm · 2.39:1 · 2800K",
       scene: "tungsten-window",
       image: null,
-      note: "Letting shadows actually fall off instead of filling every corner. Restraint does half the storytelling."
+      note: "Letting shadows actually fall off instead of lifting every corner. Restraint does half the storytelling."
     },
     {
       id: "02",
@@ -62,7 +85,7 @@ window.SITE_CONFIG = {
       spec: "50mm · f/1.8 · 1/48s",
       scene: "rain-bokeh",
       image: null,
-      note: "Sodium streetlamps smearing through wet glass—color contrast without forcing a stylized grade."
+      note: "Streetlights smearing through wet glass—natural contrast without forcing a stylized grade."
     },
     {
       id: "03",
@@ -70,7 +93,7 @@ window.SITE_CONFIG = {
       spec: "28mm · 1.85:1 · B&W",
       scene: "corridor",
       image: null,
-      note: "Negative space as emotional weight. Putting the subject small inside architecture changes the psychology of the shot."
+      note: "Negative space as emotional weight. Making the subject small inside architecture shifts the whole psychology of a shot."
     },
     {
       id: "04",
@@ -78,63 +101,62 @@ window.SITE_CONFIG = {
       spec: "40mm · f/2.0 · 5600K / 3200K",
       scene: "blue-hour",
       image: null,
-      note: "The brief window where exterior twilight matches warm interior lamps."
+      note: "The brief 15-minute window where twilight matches warm interior lamps."
     }
   ],
 
-  // Cinematographers / Films being studied
   cinemaStudy: [
-    { name: "Roger Deakins", detail: "Motivated light, quiet discipline, never calling attention to the camera." },
-    { name: "Christopher Doyle", detail: "Color, humidity, movement—feeling over clean perfection." },
+    { name: "Roger Deakins", detail: "Motivated light, quiet discipline, never showing off." },
+    { name: "Christopher Doyle", detail: "Color, humidity, movement—feeling over sterile perfection." },
     { name: "Robby Müller", detail: "Lived-in light and quiet solitude (Paris, Texas; Dead Man)." },
-    { name: "Sven Nykvist", detail: "Natural window light as psychological portraiture (Bergman films)." }
+    { name: "Sven Nykvist", detail: "Window light as psychological portraiture (Bergman)." }
   ],
 
   // ------------------------------------------------------------------------
-  // DEVICES & ANDROID MODDING LOG (replace with your actual phones/ROMs)
+  // DEVICES & ANDROID MODDING LOG (swap in your actual phones & ROMs)
   // ------------------------------------------------------------------------
   devices: [
     {
       device: "Daily Driver",
       build: "AOSP Custom ROM · Custom Kernel",
-      state: "Bootloader unlocked · Rooted (Magisk)",
-      note: "Debloated stock firmware on week one. Mostly tuned for battery, clean UI, and owning the hardware I paid for."
+      state: "UNLOCKED · ROOTED (MAGISK)",
+      note: "Debloated stock firmware early. Tuned for clean UI, battery, and actually owning the hardware I paid for."
     },
     {
       device: "Spare / Test Unit",
       build: "LineageOS / crDroid / GSI tests",
-      state: "TWRP · Survived multiple soft-bricks",
-      note: "Used for testing partitions, recovery builds, modules, and learning what breaks when you touch system files."
+      state: "TWRP · SURVIVED SOFT-BRICKS",
+      note: "Used for flashing builds, testing modules, and learning how partitions behave when you mess with them."
     },
     {
       device: "Toolkit",
       build: "ADB · Fastboot · Magisk · Termux",
-      state: "Minimal setup",
-      note: "No flashy themes—just stripping away telemetry, bloat, and arbitrary restrictions."
+      state: "MINIMAL",
+      note: "No gimmicks—just stripping away telemetry, bloat, and arbitrary manufacturer locks."
     }
   ],
 
   // ------------------------------------------------------------------------
-  // NOTES — PSYCHOLOGY, PHILOSOPHY & THOUGHTS (expandable inline)
+  // PSYCHOLOGY & PHILOSOPHY NOTES
   // ------------------------------------------------------------------------
   notes: [
     {
       date: "NOTE 01",
       topic: "Philosophy · Epistemology",
       title: "Suspicion of neat answers",
-      body: "Most people don't actually want to examine an idea; they want a conclusion that lets them stop thinking. Philosophy feels less like collecting beliefs and more like sharpening the tools you use to notice when your own certainty is flimsy."
+      body: "Most people don't actually want to examine an idea; they want a conclusion that lets them stop thinking. Philosophy feels less like collecting beliefs and more like noticing when your own certainty is flimsy."
     },
     {
       date: "NOTE 02",
       topic: "Psychology · Cinema",
       title: "Framing as applied perception",
-      body: "Psychology studies how context distorts judgment; cinematography uses that exact mechanism intentionally. Change lens distance or cut from a neutral face to an empty room, and the viewer supplies an entire interior life that isn't literally on screen."
+      body: "Psychology studies how context alters judgment; cinematography uses that exact mechanism intentionally. Shift lens distance or cut from a neutral face to an empty room, and the viewer invents an entire interior life that isn't literally on screen."
     },
     {
       date: "NOTE 03",
       topic: "Tech · Agency",
       title: "Why unlocking a phone matters to me",
-      body: "Modern devices are built like rented glass boxes—you pay for the hardware, then get treated like an untrusted guest on it. Rooting, flashing a ROM, or hand-coding a small personal website is just a quiet insistence on understanding what you use."
+      body: "Modern devices are built like rented glass boxes—you pay for the hardware, then get treated like an untrusted guest on it. Rooting, flashing a ROM, or hand-coding a small personal site is a quiet insistence on owning what you use."
     },
     {
       date: "NOTE 04",
@@ -148,8 +170,18 @@ window.SITE_CONFIG = {
   // CHESS CORNER
   // ------------------------------------------------------------------------
   chess: {
-    blurb: "Strictly average player. Not memorizing 20 moves of opening theory—mostly playing for interesting middlegames and trying not to hang a knight on move 19.",
-    profileLabel: "lichess / chess.com",
-    profileUrl: "" // Optional: paste your Lichess or Chess.com profile URL here
-  }
+    blurb: "Around 1700–1800—mostly playing here for quiet comfort while music runs. Pick chill, ~1700, or sharp Stockfish and drag pieces directly.",
+    profileLabel: "chess profile",
+    profileUrl: "" // Optional: paste your Lichess or Chess.com URL here
+  },
+
+  // ------------------------------------------------------------------------
+  // FAVORITES SHELF (SHOWN IN GUESTBOOK / SHRINE TAB)
+  // ------------------------------------------------------------------------
+  shelf: [
+    { category: "THINKERS", items: "Camus · Wittgenstein · Marcus Aurelius · Kahneman" },
+    { category: "CINEMA", items: "Stalker · Paris, Texas · Blade Runner 2049 · Fallen Angels" },
+    { category: "SOUND", items: "Cannibal Kids · Indie alt · Late-night headphones" },
+    { category: "HABITS", items: "Unlocking bootloaders · 1700 rapid · 2 AM reading" }
+  ]
 };
