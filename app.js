@@ -1,6 +1,7 @@
 // ==========================================================================
-// MARTHEUSDAY — FRAMED NEOCITIES PORTAL ENGINE
-// YouTube Music IFrame Deck · Stockfish 10 + Neo Drag Chess · 4 Skins
+// MARTHEUSDAY — WARM PAPER COZY NEOCITIES ENGINE
+// Animated Pixel Sprites (GIF-like) · Illustrated Banner · Enter-with-Music
+// YouTube Music Playlist Deck · Stockfish 10 + Neo Drag Chess
 // ==========================================================================
 
 (function () {
@@ -38,175 +39,519 @@
     return { ctx, w, h };
   }
 
-  function cssVar(name, fallback) {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-  }
+  // ---------- 1. ANIMATED PIXEL SPRITES & ILLUSTRATED BANNER ----------
+  let musicIsPlaying = false;
 
-  // ---------- 1. THEME SKINS, IDENTITY, CLOCK, TICKER & AVATAR ----------
-  let redrawThemeArt = () => {};
-
-  function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    document.querySelectorAll("[data-set-theme]").forEach((btn) => {
-      btn.classList.toggle("active", btn.getAttribute("data-set-theme") === theme);
-    });
-    requestAnimationFrame(() => redrawThemeArt());
-  }
-
-  function drawApertureAvatar() {
-    const frame = $("avatarFrame");
-    if (CFG.avatarImage) {
-      frame.innerHTML = `<img src="${esc(CFG.avatarImage)}" alt="${esc(CFG.alias || "avatar")}" />`;
-      return;
+  // Pixel-art helper: draws a grid of characters mapped to colors
+  function drawPixelGrid(ctx, grid, palette, ox, oy, scale) {
+    for (let y = 0; y < grid.length; y++) {
+      const row = grid[y];
+      for (let x = 0; x < row.length; x++) {
+        const ch = row[x];
+        if (ch !== "." && palette[ch]) {
+          ctx.fillStyle = palette[ch];
+          ctx.fillRect(ox + x * scale, oy + y * scale, scale, scale);
+        }
+      }
     }
-    const cv = $("avatarCanvas");
-    if (!cv) return;
-    const { ctx, w, h } = sizeHiDPICanvas(cv);
-    const bg = cssVar("--box-inset", "#0e0e0d");
-    const ink = cssVar("--ink", "#e8e5dd");
-    const acc = cssVar("--accent", "#e8e5dd");
-    const dim = cssVar("--border-strong", "#43413c");
-
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle film reticle + aperture blades graphic
-    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.36;
-    ctx.strokeStyle = dim;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = ink;
-    ctx.globalAlpha = 0.72;
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3 + 0.3;
-      const x1 = cx + Math.cos(a) * r;
-      const y1 = cy + Math.sin(a) * r;
-      const x2 = cx + Math.cos(a + 1.15) * (r * 0.62);
-      const y2 = cy + Math.sin(a + 1.15) * (r * 0.62);
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = acc;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Corner viewfinder ticks
-    ctx.strokeStyle = acc;
-    ctx.lineWidth = 1;
-    const m = 6, l = 6;
-    [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([x, y, dx, dy]) => {
-      ctx.beginPath();
-      ctx.moveTo(x, y + dy * l);
-      ctx.lineTo(x, y);
-      ctx.lineTo(x + dx * l, y);
-      ctx.stroke();
-    });
   }
 
-  function renderPixelBadges() {
-    const host = $("pixelBadges");
-    if (!host) return;
-    const badges = [
-      { top: "MARTHEUS", bot: "DAY // 21" },
-      { top: "35MM", bot: "24 FPS" },
-      { top: "BOOTLOADER", bot: "UNLOCKED" },
-      { top: "PHILOSOPHY", bot: "& PSYCH" },
-      { top: "CHESS", bot: "~1700 ELO" },
-      { top: "INTP", bot: "QUIET LAB" },
-      { top: "NO AI", bot: "SLOP" },
-      { top: "HAND-CODED", bot: "HTML/JS" }
-    ];
+  function initNavIcons() {
+    const pal = {
+      K: "#27221c", R: "#a6412f", G: "#5c7862", O: "#c88b3a",
+      C: "#f8f4ea", P: "#dfd4be", B: "#5a768a"
+    };
+    const icons = {
+      home: [
+        ".......RR.......",
+        "......RRRR......",
+        ".....RRRRRR.....",
+        "....RRRRRRRR....",
+        "...RRRRRRRRRR...",
+        "..RRRRRRRRRRRR..",
+        "...CCCCCCCCCC...",
+        "...CCBBCCOOCC...",
+        "...CCBBCCOOCC...",
+        "...CCCCCCOOCC...",
+        "...CCCCCCOOCC...",
+        "...KKKKKKKKKK..."
+      ],
+      cinema: [
+        "..KKKKKKKKKKKK..",
+        "..KCCKCCKCCKCK..",
+        "..KKKKKKKKKKKK..",
+        "..KPPPPPPPPPPK..",
+        "..KPPRRRRRRPPK..",
+        "..KPPCCCCCCPPK..",
+        "..KPPCCOOCCPPK..",
+        "..KPPCCCCCCPPK..",
+        "..KPPPPPPPPPPK..",
+        "..KKKKKKKKKKKK.."
+      ],
+      devices: [
+        "....KKKKKKKK....",
+        "....KCCCCCCK....",
+        "....KCGGGGCK....",
+        "....KCGGGGCK....",
+        "....KCGCCGCK....",
+        "....KCGGGGCK....",
+        "....KCCCCCCK....",
+        "....KCCKKCCK....",
+        "....KKKKKKKK...."
+      ],
+      notes: [
+        "..KKKKK..KKKKK..",
+        ".KCCCCCKKCCCCCK.",
+        ".KCPPPKRRKPPPCK.",
+        ".KCCCCKRRKCCCCK.",
+        ".KCPPPKRRKPPPCK.",
+        ".KCCCCK..KCCCCK.",
+        ".KCPPPK..KPPPCK.",
+        ".KCCCCK..KCCCCK.",
+        "..KKKKKKKKKKKK.."
+      ],
+      chess: [
+        "......KKKK......",
+        ".....KCCCCK.....",
+        "....KCKCCCCK....",
+        "...KCCCCCCCCK...",
+        "...KKKCCCCCK....",
+        ".....KCCCCCK....",
+        "....KCCCCCCCK...",
+        "...KKKKKKKKKK..."
+      ],
+      guestbook: [
+        ".KKKKKKKKKKKKKK.",
+        ".KCCCCCCCCCCCCK.",
+        ".KCKCCCCCCCCKCK.",
+        ".KCCKCCCCCCKCCK.",
+        ".KCCCKRRRRKCCCK.",
+        ".KCCCCKRRKCCCCK.",
+        ".KCCCCCCCCCCCCK.",
+        ".KKKKKKKKKKKKKK."
+      ]
+    };
 
-    const bg = cssVar("--box-inset", "#0e0e0d");
-    const box = cssVar("--box-bg", "#171715");
-    const ink = cssVar("--ink", "#e8e5dd");
-    const acc = cssVar("--accent", "#e8e5dd");
-    const border = cssVar("--border-strong", "#43413c");
-
-    host.innerHTML = "";
-    badges.forEach((b, idx) => {
-      const cv = document.createElement("canvas");
-      cv.width = 88;
-      cv.height = 31;
-      cv.className = "pixel-badge";
-      cv.title = `${b.top} ${b.bot}`;
+    document.querySelectorAll(".nav-icon").forEach((cv) => {
+      const name = cv.getAttribute("data-icon");
+      const g = icons[name];
+      if (!g) return;
       const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, 16, 16);
+      const oy = Math.floor((16 - g.length) / 2);
+      drawPixelGrid(ctx, g, pal, 0, oy, 1);
+    });
+  }
 
-      ctx.fillStyle = idx % 2 === 0 ? bg : box;
-      ctx.fillRect(0, 0, 88, 31);
+  // Animated Pixel Mascot (Cozy little vintage monitor/projector with blinking face & floating notes!)
+  function initAnimatedSprites() {
+    // 1. Splash screen cassette/reel sprite (32x32 pixelated)
+    const splashCv = $("splashSprite");
+    const reelCv = $("reelSprite");
+    const mascotCv = $("mascotCanvas");
 
-      // Subtle checkerboard left stripe (classic 88x31 indie-web texture)
-      for (let y = 2; y < 29; y += 2) {
-        for (let x = 2; x < 10; x += 2) {
-          if (((x + y) / 2) % 2 === 0) {
-            ctx.fillStyle = idx === 0 ? acc : border;
-            ctx.fillRect(x, y, 2, 2);
+    if (CFG.mascotGif && $("mascotMount")) {
+      $("mascotMount").innerHTML = `<img class="mascot-canvas" src="${esc(CFG.mascotGif)}" alt="mascot" />`;
+    }
+
+    let frame = 0;
+    function tickPixelArt() {
+      frame++;
+
+      // A) Splash vintage cassette + twinkling sparkles
+      if (splashCv && !$("splashGate").classList.contains("hidden")) {
+        const ctx = splashCv.getContext("2d");
+        ctx.clearRect(0, 0, 32, 32);
+        // Cassette body
+        ctx.fillStyle = "#27221c";
+        ctx.fillRect(3, 8, 26, 18);
+        ctx.fillStyle = "#f4ede0";
+        ctx.fillRect(4, 9, 24, 16);
+        ctx.fillStyle = "#a6412f";
+        ctx.fillRect(5, 10, 22, 4);
+        ctx.fillStyle = "#ebe3d3";
+        ctx.fillRect(7, 15, 18, 6);
+        // Spinning spools
+        const rot = frame % 4;
+        [11, 21].forEach((cx) => {
+          ctx.fillStyle = "#27221c";
+          ctx.fillRect(cx - 2, 16, 4, 4);
+          ctx.fillStyle = "#f8f4ea";
+          if (rot % 2 === 0) {
+            ctx.fillRect(cx - 1, 16, 2, 4);
+          } else {
+            ctx.fillRect(cx - 2, 17, 4, 2);
           }
+        });
+        // Bottom trap
+        ctx.fillStyle = "#655d51";
+        ctx.fillRect(9, 22, 14, 3);
+        // Twinkling warm sparkles
+        ctx.fillStyle = "#c88b3a";
+        if (frame % 2 === 0) {
+          ctx.fillRect(6, 3, 2, 2);
+          ctx.fillRect(26, 4, 1, 3);
+          ctx.fillRect(25, 5, 3, 1);
+        } else {
+          ctx.fillRect(24, 3, 2, 2);
+          ctx.fillRect(7, 2, 1, 3);
+          ctx.fillRect(6, 3, 3, 1);
         }
       }
 
-      ctx.strokeStyle = border;
-      ctx.strokeRect(0.5, 0.5, 87, 30);
+      // B) Small spinning tape reel next to track title
+      if (reelCv) {
+        const ctx = reelCv.getContext("2d");
+        ctx.clearRect(0, 0, 16, 16);
+        ctx.fillStyle = "#27221c";
+        ctx.fillRect(3, 1, 10, 14);
+        ctx.fillRect(1, 3, 14, 10);
+        ctx.fillStyle = "#dfd7c6";
+        ctx.fillRect(4, 2, 8, 12);
+        ctx.fillRect(2, 4, 12, 8);
+        ctx.fillStyle = "#a6412f";
+        ctx.fillRect(6, 6, 4, 4);
+        const step = musicIsPlaying ? frame % 4 : 0;
+        ctx.fillStyle = "#27221c";
+        if (step === 0 || step === 2) {
+          ctx.fillRect(7, 3, 2, 2);
+          ctx.fillRect(7, 11, 2, 2);
+          ctx.fillRect(3, 7, 2, 2);
+          ctx.fillRect(11, 7, 2, 2);
+        } else {
+          ctx.fillRect(4, 4, 2, 2);
+          ctx.fillRect(10, 4, 2, 2);
+          ctx.fillRect(4, 10, 2, 2);
+          ctx.fillRect(10, 10, 2, 2);
+        }
+      }
 
-      ctx.font = "bold 8px 'IBM Plex Mono', monospace";
-      ctx.textBaseline = "top";
-      ctx.fillStyle = idx === 0 || idx === 6 ? acc : ink;
-      ctx.fillText(b.top, 14, 6);
+      // C) Cozy Right-Sidebar Animated Desk TV / Projector Mascot (48x41)
+      if (mascotCv && !CFG.mascotGif) {
+        const ctx = mascotCv.getContext("2d");
+        ctx.clearRect(0, 0, 48, 41);
+        const bob = frame % 4 < 2 ? 0 : 1;
+        const blink = frame % 16 === 0;
 
-      ctx.font = "7px 'IBM Plex Mono', monospace";
-      ctx.fillStyle = acc;
-      ctx.fillText(b.bot, 14, 17);
+        // Soft shadow under TV
+        ctx.fillStyle = "rgba(39, 34, 28, 0.16)";
+        ctx.fillRect(10, 36, 28, 3);
 
-      host.appendChild(cv);
-    });
+        // Little rabbit-ear antennas
+        ctx.fillStyle = "#655d51";
+        ctx.fillRect(16, 4 + bob, 1, 5);
+        ctx.fillRect(17, 6 + bob, 1, 4);
+        ctx.fillRect(31, 4 + bob, 1, 5);
+        ctx.fillRect(30, 6 + bob, 1, 4);
+        ctx.fillStyle = "#a6412f";
+        ctx.fillRect(15, 3 + bob, 2, 2);
+        ctx.fillRect(31, 3 + bob, 2, 2);
+
+        // Warm retro TV / cinema monitor body
+        ctx.fillStyle = "#27221c";
+        ctx.fillRect(8, 10 + bob, 32, 24);
+        ctx.fillStyle = "#c88b3a";
+        ctx.fillRect(9, 11 + bob, 30, 22);
+        ctx.fillStyle = "#e7d9bf";
+        ctx.fillRect(10, 12 + bob, 28, 20);
+
+        // Screen bezel
+        ctx.fillStyle = "#27221c";
+        ctx.fillRect(12, 14 + bob, 19, 15);
+        ctx.fillStyle = musicIsPlaying ? "#f6efe0" : "#e5dfd1";
+        ctx.fillRect(13, 15 + bob, 17, 13);
+
+        // Cute cozy face on screen
+        ctx.fillStyle = "#27221c";
+        if (blink) {
+          ctx.fillRect(16, 21 + bob, 3, 1);
+          ctx.fillRect(24, 21 + bob, 3, 1);
+        } else {
+          ctx.fillRect(17, 20 + bob, 2, 2);
+          ctx.fillRect(24, 20 + bob, 2, 2);
+        }
+        // Rosy terracotta cheeks
+        ctx.fillStyle = "#cf7765";
+        ctx.fillRect(15, 23 + bob, 2, 1);
+        ctx.fillRect(26, 23 + bob, 2, 1);
+        // Tiny smile
+        ctx.fillStyle = "#27221c";
+        ctx.fillRect(20, 23 + bob, 3, 1);
+
+        // Right-side vintage dials & speaker grille
+        ctx.fillStyle = "#a6412f";
+        ctx.fillRect(33, 15 + bob, 3, 3);
+        ctx.fillStyle = "#5c7862";
+        ctx.fillRect(33, 20 + bob, 3, 3);
+        ctx.fillStyle = "#655d51";
+        ctx.fillRect(33, 25 + bob, 3, 1);
+        ctx.fillRect(33, 27 + bob, 3, 1);
+
+        // Little feet
+        ctx.fillStyle = "#27221c";
+        ctx.fillRect(12, 34 + bob, 4, 2);
+        ctx.fillRect(32, 34 + bob, 4, 2);
+
+        // Floating animated music note or sparkle when playing!
+        if (musicIsPlaying) {
+          const ny = 9 - (frame % 4);
+          ctx.fillStyle = "#a6412f";
+          ctx.fillRect(41, ny, 2, 5);
+          ctx.fillRect(42, ny, 3, 1);
+          ctx.fillRect(39, ny + 4, 3, 2);
+        } else if (frame % 3 === 0) {
+          ctx.fillStyle = "#c88b3a";
+          ctx.fillRect(41, 8, 1, 3);
+          ctx.fillRect(40, 9, 3, 1);
+        }
+      }
+    }
+
+    tickPixelArt();
+    setInterval(tickPixelArt, 260); // ~4 fps nostalgic GIF cadence
   }
 
-  function initPortalShell() {
+  // Warm Illustrated Animated Header Banner (golden dusk window & drifting dust/clouds)
+  function initHeaderBanner() {
+    if (CFG.bannerImage) {
+      const cv = $("bannerCanvas");
+      if (cv) {
+        const img = document.createElement("img");
+        img.src = CFG.bannerImage;
+        img.alt = "Banner";
+        cv.replaceWith(img);
+      }
+      return;
+    }
+
+    const cv = $("bannerCanvas");
+    if (!cv) return;
+    const motes = Array.from({ length: 22 }, (_, i) => ({
+      x: (i * 47) % 100,
+      y: (i * 29) % 100,
+      s: 1.2 + (i % 3) * 0.8,
+      sp: 0.012 + (i % 4) * 0.006
+    }));
+
+    function drawBanner(now) {
+      const isNight = document.documentElement.getAttribute("data-theme") === "night";
+      const { ctx, w, h } = sizeHiDPICanvas(cv);
+
+      // Warm golden-hour sky (Paper) or moonlit dusk (Night)
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      if (isNight) {
+        sky.addColorStop(0, "#151924");
+        sky.addColorStop(0.55, "#262533");
+        sky.addColorStop(1, "#3b2c25");
+      } else {
+        sky.addColorStop(0, "#d8c3a5");
+        sky.addColorStop(0.48, "#e6c69c");
+        sky.addColorStop(0.82, "#dfb082");
+        sky.addColorStop(1, "#c88b62");
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Warm sun / moon glow
+      const sx = w * 0.78, sy = h * 0.42;
+      const glow = ctx.createRadialGradient(sx, sy, 4, sx, sy, h * 0.85);
+      glow.addColorStop(0, isNight ? "rgba(235, 224, 198, 0.45)" : "rgba(255, 246, 224, 0.85)");
+      glow.addColorStop(0.4, isNight ? "rgba(180, 170, 150, 0.12)" : "rgba(238, 178, 108, 0.3)");
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = isNight ? "#ebe2cc" : "#fff7e5";
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.min(w, h) * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Slow drifting vintage clouds
+      const t = now * 0.008;
+      ctx.fillStyle = isNight ? "rgba(220, 212, 196, 0.08)" : "rgba(255, 248, 234, 0.36)";
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 290 + t * (1 + i * 0.25)) % (w + 180)) - 90;
+        const cy = h * (0.22 + (i % 3) * 0.14);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 58 + i * 10, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Soft distant layered hills + rooftops silhouette (cozy cinema horizon)
+      ctx.fillStyle = isNight ? "#1a1a22" : "#9c7e69";
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.72);
+      ctx.quadraticCurveTo(w * 0.28, h * 0.56, w * 0.58, h * 0.72);
+      ctx.quadraticCurveTo(w * 0.82, h * 0.82, w, h * 0.66);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = isNight ? "#121114" : "#5e4c3f";
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.82);
+      ctx.quadraticCurveTo(w * 0.38, h * 0.72, w * 0.72, h * 0.84);
+      ctx.quadraticCurveTo(w * 0.9, h * 0.9, w, h * 0.78);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tiny warm lit window on horizon
+      ctx.fillStyle = isNight ? "#e6a856" : "#fff1cf";
+      ctx.fillRect(w * 0.64, h * 0.81, 4, 5);
+      ctx.fillRect(w * 0.652, h * 0.81, 4, 5);
+
+      // Gentle drifting sunlit dust motes / stars
+      motes.forEach((m) => {
+        const mx = ((m.x + now * m.sp * 0.12) % 100) / 100 * w;
+        const my = (m.y / 100) * h * 0.85 + Math.sin(now * 0.001 + m.x) * 3;
+        ctx.fillStyle = isNight ? "rgba(244, 236, 214, 0.38)" : "rgba(255, 249, 232, 0.55)";
+        ctx.fillRect(mx, my, m.s, m.s);
+      });
+
+      requestAnimationFrame(drawBanner);
+    }
+    requestAnimationFrame(drawBanner);
+  }
+
+  // Warm Illustrated Vintage 88x31 Stamps (with subtle animated sparkle!)
+  function initWarmStamps() {
+    const host = $("stampsRibbon");
+    if (!host) return;
+
+    const specs = [
+      { bg: "#a6412f", fg: "#fbf6eb", sub: "#f3c79b", top: "MARTHEUS", bot: "DAY · 21", icon: "star" },
+      { bg: "#2e2923", fg: "#f5efe1", sub: "#dfb076", top: "35MM FILM", bot: "24 FPS", icon: "film" },
+      { bg: "#4e6b54", fg: "#f6f3e8", sub: "#d4e6c8", top: "BOOTLOADER", bot: "UNLOCKED", icon: "chip" },
+      { bg: "#c58a3c", fg: "#231d16", sub: "#fff5df", top: "CHESS", bot: "~1700 ELO", icon: "knight" },
+      { bg: "#556878", fg: "#f4f1e8", sub: "#c8d9e6", top: "PSYCH +", bot: "PHILOSOPHY", icon: "book" },
+      { bg: "#e7decb", fg: "#27221c", sub: "#a6412f", top: "HAND-CODED", bot: "NO AI SLOP", icon: "heart" }
+    ];
+
+    const canvases = specs.map((s) => {
+      const cv = document.createElement("canvas");
+      cv.width = 88;
+      cv.height = 31;
+      cv.className = "stamp-canvas";
+      cv.title = `${s.top} ${s.bot}`;
+      host.appendChild(cv);
+      return { cv, s };
+    });
+
+    let tick = 0;
+    function drawStamps() {
+      tick++;
+      canvases.forEach(({ cv, s }, idx) => {
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = s.bg;
+        ctx.fillRect(0, 0, 88, 31);
+
+        // Warm postal inner border
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.strokeRect(1.5, 1.5, 85, 28);
+        ctx.strokeStyle = "rgba(39,34,28,0.45)";
+        ctx.strokeRect(0.5, 0.5, 87, 30);
+
+        // Left pixel emblem
+        ctx.fillStyle = s.sub;
+        if (s.icon === "film") {
+          ctx.fillRect(5, 6, 10, 19);
+          ctx.fillStyle = s.bg;
+          ctx.fillRect(7, 8, 6, 6);
+          ctx.fillRect(7, 17, 6, 6);
+        } else if (s.icon === "star") {
+          const b = (tick + idx) % 2 === 0;
+          ctx.fillRect(9, 8, 2, 14);
+          ctx.fillRect(4, 14, 12, 2);
+          if (b) { ctx.fillRect(6, 11, 8, 8); }
+        } else if (s.icon === "heart") {
+          ctx.fillRect(6, 10, 3, 3);
+          ctx.fillRect(11, 10, 3, 3);
+          ctx.fillRect(5, 12, 10, 4);
+          ctx.fillRect(7, 16, 6, 3);
+          ctx.fillRect(9, 19, 2, 2);
+        } else if (s.icon === "knight") {
+          ctx.fillRect(7, 8, 6, 4);
+          ctx.fillRect(6, 11, 5, 3);
+          ctx.fillRect(8, 14, 5, 5);
+          ctx.fillRect(6, 19, 9, 3);
+        } else if (s.icon === "book") {
+          ctx.fillRect(5, 9, 5, 13);
+          ctx.fillRect(11, 9, 5, 13);
+        } else {
+          ctx.fillRect(6, 9, 8, 13);
+          ctx.fillStyle = s.bg;
+          ctx.fillRect(8, 11, 4, 7);
+        }
+
+        // Crisp text
+        ctx.font = "bold 8px 'IBM Plex Mono', monospace";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = s.fg;
+        ctx.fillText(s.top, 20, 7);
+
+        ctx.font = "7px 'IBM Plex Mono', monospace";
+        ctx.fillStyle = s.sub;
+        ctx.fillText(s.bot, 20, 18);
+      });
+    }
+
+    drawStamps();
+    setInterval(drawStamps, 550);
+  }
+
+  // ---------- 2. THEME, IDENTITY, CLOCK, QUOTES & SPLASH GATE ----------
+  let requestMusicStart = () => {};
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    const btn = $("btnThemeToggle");
+    if (btn) btn.textContent = theme === "night" ? "☀ paper mode" : "☾ night mode";
+  }
+
+  function initContent() {
     document.title = CFG.alias || "martheusday";
-    $("portalDomain").textContent = CFG.domainLabel || "martheusday.github.io";
-    $("profileName").textContent = CFG.alias || "martheusday";
-    $("profileLoc").textContent = CFG.location || "PH · UTC+8";
-    $("profileStatus").textContent = CFG.status || "";
-    $("welcomeTitle").textContent = CFG.welcomeTitle || "welcome.";
-    $("homeTagline").textContent = CFG.tagline || "";
-    $("footerAlias").textContent = `${CFG.alias || "martheusday"} · hand-coded html/css/js`;
+    $("splashTitle").textContent = CFG.alias || "martheusday";
+    $("splashLine").textContent = CFG.splashLine || "";
+    $("bannerDomain").textContent = CFG.domainLabel || "martheusday.github.io";
+    $("bannerName").textContent = CFG.alias || "martheusday";
+    $("bannerSub").textContent = CFG.subtitle || "";
+    $("welcomeHeading").textContent = CFG.welcomeHeading || "welcome in!";
+    $("feelingText").textContent = CFG.feeling || "quiet & curious";
+    $("statusBubble").textContent = CFG.statusNote || "";
+    $("footerAlias").textContent = `${CFG.alias || "martheusday"} · hand-coded`;
 
-    // Ticker
-    const tickerItems = CFG.ticker || [];
-    $("tickerTrack").textContent = tickerItems.join("   ///   ");
-
-    // Home bio
-    $("bioStack").innerHTML = (CFG.bio || []).map((p) => `<p>${esc(p)}</p>`).join("");
-
-    // Currently list
-    $("currentlyList").innerHTML = (CFG.currently || [])
-      .map((c) => `<li><span class="curr-k">${esc(c.label)}</span><span class="curr-v">${esc(c.value)}</span></li>`)
+    $("welcomeProse").innerHTML = (CFG.welcomeParagraphs || [])
+      .map((p) => `<p>${esc(p)}</p>`)
       .join("");
 
-    // Changelog
-    $("changelogList").innerHTML = (CFG.changelog || [])
-      .map((l) => `<li><span class="log-date">${esc(l.date)}</span>${esc(l.text)}</li>`)
-      .join("");
-
-    // Shelf (in Shrine & Guestbook tab)
-    $("shelfGrid").innerHTML = (CFG.shelf || [])
+    $("faqList").innerHTML = (CFG.faq || [])
       .map(
-        (s) => `
-        <div class="shelf-card">
-          <span class="shelf-cat">${esc(s.category)}</span>
-          <div class="shelf-items">${esc(s.items)}</div>
+        (f) => `
+        <div class="faq-item">
+          <p class="faq-q">Q: ${esc(f.q)}</p>
+          <p class="faq-a">${esc(f.a)}</p>
         </div>`
       )
       .join("");
 
-    // Quotes cycler
+    $("changelogList").innerHTML = (CFG.changelog || [])
+      .map((c) => `<li><span class="log-date">${esc(c.date)}</span>${esc(c.text)}</li>`)
+      .join("");
+
+    $("shelfGrid").innerHTML = (CFG.shelf || [])
+      .map(
+        (s) => `
+        <div class="shelf-item">
+          <span class="shelf-cat">${esc(s.category)}</span>
+          <div class="shelf-val">${esc(s.items)}</div>
+        </div>`
+      )
+      .join("");
+
+    // Quotes
     const quotes = CFG.quotes || [];
     let qIdx = 0;
     function showQuote() {
@@ -223,89 +568,70 @@
 
     // Live UTC+8 clock
     function tickClock() {
-      try {
-        const now = new Date();
-        const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-        const ph = new Date(utcMs + 8 * 3600000);
-        const hh = String(ph.getHours()).padStart(2, "0");
-        const mm = String(ph.getMinutes()).padStart(2, "0");
-        const ss = String(ph.getSeconds()).padStart(2, "0");
-        $("localClock").textContent = `${hh}:${mm}:${ss} UTC+8`;
-      } catch (_) {}
+      const now = new Date();
+      const ph = new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 8 * 3600000);
+      $("localClock").textContent =
+        `${String(ph.getHours()).padStart(2, "0")}:${String(ph.getMinutes()).padStart(2, "0")} UTC+8`;
     }
     tickClock();
-    setInterval(tickClock, 1000);
+    setInterval(tickClock, 15000);
 
-    // Theme switcher
-    redrawThemeArt = () => {
-      drawApertureAvatar();
-      renderPixelBadges();
-    };
-    const savedTheme = localStorage.getItem("martheusday_theme") || CFG.defaultTheme || "mono";
+    // Day (Paper) / Night toggle
+    const savedTheme = localStorage.getItem("martheusday_cozy_theme") || CFG.defaultTheme || "paper";
     applyTheme(savedTheme);
-
-    document.querySelectorAll("[data-set-theme]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const t = btn.getAttribute("data-set-theme");
-        applyTheme(t);
-        localStorage.setItem("martheusday_theme", t);
-      });
+    $("btnThemeToggle").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      const next = cur === "night" ? "paper" : "night";
+      applyTheme(next);
+      localStorage.setItem("martheusday_cozy_theme", next);
     });
 
-    window.addEventListener("resize", drawApertureAvatar);
+    // Enter Splash Gate (lets YouTube Music auto-play legally on first click!)
+    const gate = $("splashGate");
+    $("btnEnterMusic").addEventListener("click", () => {
+      gate.classList.add("hidden");
+      requestMusicStart();
+    });
+    $("btnEnterMuted").addEventListener("click", () => {
+      gate.classList.add("hidden");
+    });
   }
 
-  // ---------- 2. PAGE / TAB ROUTER (MUSIC STAYS ALIVE WHILE SWITCHING) ----------
+  // ---------- 3. PAGE ROUTER ----------
   let onCinemaShown = () => {};
-
   function initRouter() {
-    const validPages = ["home", "cinema", "devices", "notes", "chess", "guestbook"];
-
+    const pages = ["home", "cinema", "devices", "notes", "chess", "guestbook"];
     function showPage(name, pushHash) {
-      const page = validPages.includes(name) ? name : "home";
-      document.querySelectorAll(".page-pane").forEach((pane) => {
-        pane.classList.toggle("active", pane.id === `page-${page}`);
-      });
-      document.querySelectorAll("[data-page]").forEach((btn) => {
-        btn.classList.toggle("active", btn.getAttribute("data-page") === page);
-      });
-      if (pushHash && location.hash !== `#${page}`) {
-        history.replaceState(null, "", `#${page}`);
-      }
-      if (page === "cinema") {
-        requestAnimationFrame(() => onCinemaShown());
-      }
+      const p = pages.includes(name) ? name : "home";
+      document.querySelectorAll(".page-pane").forEach((el) => el.classList.toggle("active", el.id === `page-${p}`));
+      document.querySelectorAll("[data-page]").forEach((btn) => btn.classList.toggle("active", btn.getAttribute("data-page") === p));
+      if (pushHash && location.hash !== `#${p}`) history.replaceState(null, "", `#${p}`);
+      if (p === "cinema") requestAnimationFrame(() => onCinemaShown());
     }
-
     document.querySelectorAll("[data-page]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        showPage(btn.getAttribute("data-page"), true);
-      });
+      btn.addEventListener("click", () => showPage(btn.getAttribute("data-page"), true));
     });
-
     window.addEventListener("hashchange", () => {
       const h = location.hash.replace(/^#/, "");
-      if (validPages.includes(h)) showPage(h, false);
+      if (pages.includes(h)) showPage(h, false);
     });
-
-    const initial = location.hash.replace(/^#/, "");
-    showPage(validPages.includes(initial) ? initial : "home", false);
+    const initHash = location.hash.replace(/^#/, "");
+    showPage(pages.includes(initHash) ? initHash : "home", false);
   }
 
-  // ---------- 3. YOUTUBE MUSIC FIELD-RECORDER AUDIO DECK ----------
+  // ---------- 4. YOUTUBE MUSIC PLAYLIST DECK (AUTO-PLAYS ON ENTER) ----------
   const PLAY_SVG = '<path d="M4 2.5l9.5 5.5L4 13.5V2.5z"/>';
   const PAUSE_SVG = '<path d="M3.5 2.5h3v11h-3v-11zm6 0h3v11h-3v-11z"/>';
 
   function extractPlaylistId(urlOrId) {
     if (!urlOrId) return "";
-    const match = String(urlOrId).match(/[?&]list=([a-zA-Z0-9_-]+)/);
-    return match ? match[1] : String(urlOrId).trim();
+    const m = String(urlOrId).match(/[?&]list=([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : String(urlOrId).trim();
   }
 
   function initAudioDeck() {
     const musicCfg = CFG.music || {};
-    const playlistUrl = musicCfg.playlistUrl || "";
-    const playlistId = extractPlaylistId(playlistUrl);
+    const playlistId = extractPlaylistId(musicCfg.playlistUrl || "");
 
     const deckEl = $("audioDeck");
     const ledEl = $("deckLed");
@@ -316,7 +642,6 @@
     const scrubEl = $("scrubBar");
     const volEl = $("volumeBar");
     const listEl = $("tracklist");
-    const meterCanvas = $("audioMeter");
     const countEl = $("playlistCount");
     const extLink = $("ytExternalLink");
     const shuffleBtn = $("btnShuffle");
@@ -326,12 +651,19 @@
     const dockTime = $("dockTime");
 
     if (musicCfg.label) $("deckSourceLabel").textContent = musicCfg.label;
-    if (extLink && playlistId) {
-      extLink.href = `https://music.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`;
-    }
+    if (extLink && playlistId) extLink.href = `https://music.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`;
+
+    // Collapsible queue drawer
+    $("btnQueueToggle").addEventListener("click", () => {
+      const wrap = $("tracklistWrap");
+      const open = wrap.classList.toggle("open");
+      $("btnQueueToggle").setAttribute("aria-expanded", String(open));
+      $("queueArrow").textContent = open ? "▴" : "▾";
+    });
 
     let ytPlayer = null;
     let ytReady = false;
+    let pendingAutoPlay = false;
     let isPlaying = false;
     let isShuffled = false;
     let isScrubbing = false;
@@ -340,7 +672,15 @@
     let consecutiveErrors = 0;
     const titleCache = {};
 
+    requestMusicStart = () => {
+      pendingAutoPlay = true;
+      if (ytReady && ytPlayer) {
+        try { ytPlayer.playVideo(); } catch (_) {}
+      }
+    };
+
     function updatePlayIcons() {
+      musicIsPlaying = isPlaying;
       const markup = isPlaying ? PAUSE_SVG : PLAY_SVG;
       $("playIcon").innerHTML = markup;
       $("dockPlayIcon").innerHTML = markup;
@@ -348,28 +688,28 @@
     }
 
     function setTrackReadout(title, artist) {
-      const cleanTitle = title || "YouTube Music Playlist";
-      const cleanArtist = artist || "Press play to start";
-      titleEl.textContent = cleanTitle;
-      artistEl.textContent = cleanArtist;
-      dockTitle.textContent = cleanTitle;
+      const t = title || "YouTube Music";
+      const a = artist || "press play";
+      titleEl.textContent = t;
+      artistEl.textContent = a;
+      dockTitle.textContent = t;
     }
 
     function renderTracklist() {
       if (!videoIds.length) {
-        listEl.innerHTML = `<li class="track-item"><span class="track-item-name">Press play to load queue</span><span class="track-item-dur">YT</span></li>`;
-        countEl.textContent = "QUEUE";
+        listEl.innerHTML = `<li class="track-item"><span class="track-item-name">press play to load queue</span></li>`;
+        countEl.textContent = "queue";
         return;
       }
-      countEl.textContent = `QUEUE (${videoIds.length})`;
+      countEl.textContent = `queue (${videoIds.length})`;
       listEl.innerHTML = videoIds
         .map((vid, i) => {
           const cached = titleCache[vid];
           const label = cached ? cached.title : `Track ${String(i + 1).padStart(2, "0")}`;
           return `
           <li class="track-item ${i === currentIdx ? "active" : ""}" data-idx="${i}">
-            <span class="track-item-name">${String(i + 1).padStart(2, "0")} · ${esc(label)}</span>
-            <span class="track-item-dur">${i === currentIdx && isPlaying ? "▶" : "—"}</span>
+            <span class="track-item-name">${String(i + 1).padStart(2, "0")}. ${esc(label)}</span>
+            <span>${i === currentIdx && isPlaying ? "▶" : ""}</span>
           </li>`;
         })
         .join("");
@@ -438,67 +778,50 @@
 
     function mountYouTubePlayer() {
       if (!playlistId) {
-        ledEl.textContent = "NO PLAYLIST";
-        setTrackReadout("No playlist set", "Add playlistUrl in config.js");
+        ledEl.textContent = "none";
+        setTrackReadout("No playlist", "Add playlistUrl in config.js");
         return;
       }
-
       if (location.protocol === "file:") {
-        ledEl.textContent = "HTTPS ONLY";
-        setTrackReadout("YouTube Music deck", "Live playback works on martheusday.github.io");
+        ledEl.textContent = "https";
+        setTrackReadout("YouTube Music", "Plays live on martheusday.github.io");
         renderTracklist();
         return;
       }
 
       const initYT = () => {
-        const playerVars = {
-          listType: "playlist",
-          list: playlistId,
-          autoplay: 0,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          modestbranding: 1,
-          playsinline: 1,
-          rel: 0
+        const pv = {
+          listType: "playlist", list: playlistId,
+          autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, playsinline: 1, rel: 0
         };
-        if (location.origin && location.origin !== "null") {
-          playerVars.origin = location.origin;
-        }
+        if (location.origin && location.origin !== "null") pv.origin = location.origin;
 
         ytPlayer = new window.YT.Player("ytPlayerMount", {
-          height: "200",
-          width: "200",
-          playerVars,
+          height: "200", width: "200", playerVars: pv,
           events: {
             onReady: (ev) => {
               ytReady = true;
               ev.target.setVolume(Number(volEl.value) || 70);
-              ledEl.textContent = "STANDBY";
-              setTrackReadout("Ready — YouTube Music", "Press play to start playlist");
+              ledEl.textContent = "ready";
+              setTrackReadout("YouTube Music ready", "click play");
               syncVideoMeta();
-              setTimeout(syncVideoMeta, 900);
+              setTimeout(syncVideoMeta, 800);
+              if (pendingAutoPlay) {
+                try { ev.target.playVideo(); } catch (_) {}
+              }
             },
             onStateChange: (ev) => {
               const S = window.YT.PlayerState;
               if (ev.data === S.PLAYING) {
-                isPlaying = true;
-                consecutiveErrors = 0;
-                ledEl.textContent = "PLAYING";
-                syncVideoMeta();
+                isPlaying = true; consecutiveErrors = 0; ledEl.textContent = "playing"; syncVideoMeta();
               } else if (ev.data === S.PAUSED) {
-                isPlaying = false;
-                ledEl.textContent = "PAUSED";
+                isPlaying = false; ledEl.textContent = "paused";
               } else if (ev.data === S.BUFFERING) {
-                ledEl.textContent = "BUFFERING";
-                syncVideoMeta();
+                ledEl.textContent = "loading"; syncVideoMeta();
               } else if (ev.data === S.CUED) {
-                isPlaying = false;
-                ledEl.textContent = "STANDBY";
-                syncVideoMeta();
+                isPlaying = false; ledEl.textContent = "ready"; syncVideoMeta();
               } else if (ev.data === S.ENDED) {
-                isPlaying = false;
-                ledEl.textContent = "ENDED";
+                isPlaying = false; ledEl.textContent = "ended";
               }
               updatePlayIcons();
               renderTracklist();
@@ -506,14 +829,10 @@
             onError: () => {
               consecutiveErrors++;
               if (consecutiveErrors <= 8 && ytPlayer) {
-                artistEl.textContent = "Skipping restricted track…";
-                setTimeout(() => {
-                  try { ytPlayer.nextVideo(); } catch (_) {}
-                }, 450);
+                artistEl.textContent = "skipping restricted…";
+                setTimeout(() => { try { ytPlayer.nextVideo(); } catch (_) {} }, 450);
               } else {
-                isPlaying = false;
-                ledEl.textContent = "RESTRICTED";
-                artistEl.textContent = "Open in YT Music ↗ if tracks are locked";
+                isPlaying = false; ledEl.textContent = "locked";
                 updatePlayIcons();
               }
             }
@@ -521,14 +840,10 @@
         });
       };
 
-      if (window.YT && window.YT.Player) {
-        initYT();
-      } else {
-        const prevReady = window.onYouTubeIframeAPIReady;
-        window.onYouTubeIframeAPIReady = () => {
-          if (typeof prevReady === "function") prevReady();
-          initYT();
-        };
+      if (window.YT && window.YT.Player) initYT();
+      else {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { if (typeof prev === "function") prev(); initYT(); };
         const tag = document.createElement("script");
         tag.src = "https://www.youtube.com/iframe_api";
         tag.async = true;
@@ -545,36 +860,16 @@
 
     $("btnPlay").addEventListener("click", togglePlay);
     $("dockPlay").addEventListener("click", togglePlay);
-    $("btnPrev").addEventListener("click", () => {
-      if (!ytReady || !ytPlayer) return;
-      consecutiveErrors = 0;
-      ytPlayer.previousVideo();
-    });
-    $("dockPrev").addEventListener("click", () => {
-      if (!ytReady || !ytPlayer) return;
-      consecutiveErrors = 0;
-      ytPlayer.previousVideo();
-    });
-    $("btnNext").addEventListener("click", () => {
-      if (!ytReady || !ytPlayer) return;
-      consecutiveErrors = 0;
-      ytPlayer.nextVideo();
-    });
-    $("dockNext").addEventListener("click", () => {
-      if (!ytReady || !ytPlayer) return;
-      consecutiveErrors = 0;
-      ytPlayer.nextVideo();
-    });
+    $("btnPrev").addEventListener("click", () => { if (ytReady && ytPlayer) { consecutiveErrors = 0; ytPlayer.previousVideo(); } });
+    $("dockPrev").addEventListener("click", () => { if (ytReady && ytPlayer) { consecutiveErrors = 0; ytPlayer.previousVideo(); } });
+    $("btnNext").addEventListener("click", () => { if (ytReady && ytPlayer) { consecutiveErrors = 0; ytPlayer.nextVideo(); } });
+    $("dockNext").addEventListener("click", () => { if (ytReady && ytPlayer) { consecutiveErrors = 0; ytPlayer.nextVideo(); } });
 
-    if (shuffleBtn) {
-      shuffleBtn.addEventListener("click", () => {
-        isShuffled = !isShuffled;
-        shuffleBtn.classList.toggle("toggled", isShuffled);
-        if (ytReady && ytPlayer && ytPlayer.setShuffle) {
-          ytPlayer.setShuffle(isShuffled);
-        }
-      });
-    }
+    shuffleBtn.addEventListener("click", () => {
+      isShuffled = !isShuffled;
+      shuffleBtn.classList.toggle("toggled", isShuffled);
+      if (ytReady && ytPlayer && ytPlayer.setShuffle) ytPlayer.setShuffle(isShuffled);
+    });
 
     volEl.addEventListener("input", () => {
       if (ytReady && ytPlayer) ytPlayer.setVolume(Number(volEl.value));
@@ -590,181 +885,78 @@
     });
 
     if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          dockEl.classList.toggle("visible", !entries[0].isIntersecting);
-        },
-        { threshold: 0.1 }
-      );
+      const io = new IntersectionObserver((entries) => {
+        dockEl.classList.toggle("visible", !entries[0].isIntersecting);
+      }, { threshold: 0.1 });
       io.observe(deckEl);
     }
 
-    const barCount = 24;
-    const smoothBars = new Array(barCount).fill(0.06);
-
-    function drawMeter(now) {
-      if (ytReady && ytPlayer && !isScrubbing) {
-        try {
-          const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
-          const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
-          if (dur > 0) {
-            curEl.textContent = formatTime(cur);
-            totEl.textContent = formatTime(dur);
-            dockTime.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
-            scrubEl.value = String(Math.min(100, (cur / dur) * 100));
-          }
-        } catch (_) {}
-      }
-
-      const { ctx, w, h } = sizeHiDPICanvas(meterCanvas);
-      ctx.clearRect(0, 0, w, h);
-
-      const acc = cssVar("--accent", "#e8e5dd");
-      const dim = cssVar("--border-strong", "#43413c");
-      const ink = cssVar("--ink-muted", "#98948b");
-
-      const gap = 3;
-      const barW = Math.max(2, (w - gap * (barCount - 1)) / barCount);
-
-      for (let i = 0; i < barCount; i++) {
-        let target = 0.06;
-        if (isPlaying) {
-          const t = now * 0.0042;
-          const wave = 0.42 + 0.27 * Math.sin(t + i * 0.48) + 0.22 * Math.cos(t * 1.65 - i * 0.27);
-          const env = 1 - Math.abs(i / barCount - 0.36) * 0.68;
-          target = Math.max(0.1, Math.min(0.95, wave * env));
+    setInterval(() => {
+      if (!ytReady || !ytPlayer || isScrubbing) return;
+      try {
+        const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+        const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+        if (dur > 0) {
+          curEl.textContent = formatTime(cur);
+          totEl.textContent = formatTime(dur);
+          dockTime.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+          scrubEl.value = String(Math.min(100, (cur / dur) * 100));
         }
-        smoothBars[i] += (target - smoothBars[i]) * 0.16;
-        const barH = Math.max(2, smoothBars[i] * (h - 3));
-        const x = i * (barW + gap);
-        const y = h - barH;
-
-        ctx.fillStyle = isPlaying ? (smoothBars[i] > 0.65 ? acc : ink) : dim;
-        ctx.fillRect(x, y, barW, barH);
-      }
-
-      requestAnimationFrame(drawMeter);
-    }
+      } catch (_) {}
+    }, 350);
 
     renderTracklist();
     mountYouTubePlayer();
-    requestAnimationFrame(drawMeter);
   }
 
-  // ---------- 4. CINEMA FRAMES & LIGHTBOX ----------
+  // ---------- 5. CINEMA FRAMES, DEVICES & NOTES ----------
   function renderProceduralScene(canvas, scene) {
     const { ctx, w, h } = sizeHiDPICanvas(canvas);
     ctx.clearRect(0, 0, w, h);
-
     if (scene === "tungsten-window") {
-      ctx.fillStyle = "#0b0b0a";
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#0b0b0a"; ctx.fillRect(0, 0, w, h);
       const g = ctx.createRadialGradient(w * 0.72, h * 0.34, 4, w * 0.72, h * 0.34, w * 0.68);
-      g.addColorStop(0, "rgba(242, 182, 99, 0.85)");
-      g.addColorStop(0.28, "rgba(196, 114, 42, 0.34)");
-      g.addColorStop(0.65, "rgba(56, 34, 18, 0.12)");
-      g.addColorStop(1, "rgba(10, 10, 9, 0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(9, 9, 8, 0.72)";
-      ctx.fillRect(w * 0.12, h * 0.68, w * 0.76, h * 0.32);
-      ctx.fillStyle = "rgba(238, 174, 92, 0.16)";
-      ctx.beginPath();
-      ctx.moveTo(w * 0.62, h * 0.16);
-      ctx.lineTo(w * 0.84, h * 0.16);
-      ctx.lineTo(w * 0.66, h * 0.76);
-      ctx.lineTo(w * 0.36, h * 0.76);
-      ctx.closePath();
-      ctx.fill();
+      g.addColorStop(0, "rgba(242, 182, 99, 0.85)"); g.addColorStop(0.3, "rgba(196, 114, 42, 0.34)"); g.addColorStop(1, "rgba(10,10,9,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(9, 9, 8, 0.72)"; ctx.fillRect(w * 0.12, h * 0.68, w * 0.76, h * 0.32);
     } else if (scene === "rain-bokeh") {
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, "#0c1014");
-      bg.addColorStop(1, "#141210");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-      [
-        [0.18, 0.42, 26, "rgba(226, 146, 58, 0.32)"],
-        [0.34, 0.52, 16, "rgba(205, 76, 62, 0.28)"],
-        [0.58, 0.38, 34, "rgba(238, 176, 94, 0.25)"],
-        [0.74, 0.48, 22, "rgba(124, 165, 186, 0.22)"],
-        [0.85, 0.44, 14, "rgba(220, 92, 68, 0.3)"]
-      ].forEach(([lx, ly, r, col]) => {
+      bg.addColorStop(0, "#0c1014"); bg.addColorStop(1, "#141210");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      [[0.18, 0.42, 26, "rgba(226, 146, 58, 0.35)"], [0.38, 0.5, 16, "rgba(205, 76, 62, 0.3)"], [0.62, 0.38, 32, "rgba(238, 176, 94, 0.28)"], [0.8, 0.46, 20, "rgba(124, 165, 186, 0.25)"]].forEach(([lx, ly, r, col]) => {
         const rg = ctx.createRadialGradient(w * lx, h * ly, 1, w * lx, h * ly, r);
-        rg.addColorStop(0, col);
-        rg.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = rg;
-        ctx.beginPath();
-        ctx.ellipse(w * lx, h * ly, r * 0.75, r * 1.25, 0, 0, Math.PI * 2);
-        ctx.fill();
+        rg.addColorStop(0, col); rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.ellipse(w * lx, h * ly, r * 0.75, r * 1.25, 0, 0, Math.PI * 2); ctx.fill();
       });
-      ctx.strokeStyle = "rgba(231, 227, 217, 0.12)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 36; i++) {
-        const x = ((i * 73) % 100) / 100 * w;
-        const y = ((i * 41) % 85) / 100 * h;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x - 3, y + 14 + (i % 4) * 5);
-        ctx.stroke();
-      }
     } else if (scene === "corridor") {
-      ctx.fillStyle = "#0e0e0e";
-      ctx.fillRect(0, 0, w, h);
-      const doorW = w * 0.26, doorH = h * 0.68, dx = w * 0.56, dy = h * 0.16;
-      const dg = ctx.createLinearGradient(dx, dy, dx, dy + doorH);
-      dg.addColorStop(0, "#d6d3cb");
-      dg.addColorStop(1, "#6f6d67");
-      ctx.fillStyle = dg;
-      ctx.fillRect(dx, dy, doorW, doorH);
-      ctx.fillStyle = "rgba(218, 215, 206, 0.14)";
-      ctx.beginPath();
-      ctx.moveTo(dx, dy + doorH);
-      ctx.lineTo(dx + doorW, dy + doorH);
-      ctx.lineTo(dx + doorW * 1.4, h);
-      ctx.lineTo(dx - doorW * 0.9, h);
-      ctx.closePath();
-      ctx.fill();
+      ctx.fillStyle = "#0e0e0e"; ctx.fillRect(0, 0, w, h);
+      const dw = w * 0.26, dh = h * 0.68, dx = w * 0.56, dy = h * 0.16;
+      const dg = ctx.createLinearGradient(dx, dy, dx, dy + dh);
+      dg.addColorStop(0, "#d6d3cb"); dg.addColorStop(1, "#6f6d67");
+      ctx.fillStyle = dg; ctx.fillRect(dx, dy, dw, dh);
       ctx.fillStyle = "#121212";
-      ctx.beginPath();
-      ctx.arc(dx + doorW * 0.38, dy + doorH * 0.56, Math.max(4, h * 0.045), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(dx + doorW * 0.31, dy + doorH * 0.62, doorW * 0.15, doorH * 0.38);
+      ctx.beginPath(); ctx.arc(dx + dw * 0.38, dy + dh * 0.56, Math.max(4, h * 0.045), 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(dx + dw * 0.31, dy + dh * 0.62, dw * 0.15, dh * 0.38);
     } else {
       const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
-      sky.addColorStop(0, "#101a26");
-      sky.addColorStop(0.65, "#233649");
-      sky.addColorStop(1, "#4e565e");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h * 0.72);
-      ctx.fillStyle = "#0c0d0e";
-      ctx.fillRect(0, h * 0.68, w, h * 0.32);
-      ctx.fillStyle = "#121314";
-      ctx.fillRect(w * 0.14, h * 0.44, w * 0.24, h * 0.28);
-      ctx.fillStyle = "rgba(232, 160, 74, 0.85)";
-      ctx.fillRect(w * 0.22, h * 0.54, w * 0.032, h * 0.065);
+      sky.addColorStop(0, "#101a26"); sky.addColorStop(0.65, "#233649"); sky.addColorStop(1, "#4e565e");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h * 0.72);
+      ctx.fillStyle = "#0c0d0e"; ctx.fillRect(0, h * 0.68, w, h * 0.32);
+      ctx.fillStyle = "#121314"; ctx.fillRect(w * 0.14, h * 0.44, w * 0.24, h * 0.28);
+      ctx.fillStyle = "rgba(232, 160, 74, 0.85)"; ctx.fillRect(w * 0.22, h * 0.54, w * 0.032, h * 0.065);
     }
-
-    const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.75);
-    vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(0,0,0,0.48)");
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, w, h);
   }
 
-  function initCinema() {
+  function initCinemaDevicesNotes() {
     const frames = CFG.frames || [];
     const grid = $("framesGrid");
     grid.innerHTML = frames
       .map(
         (f, i) => `
-        <article class="frame-card" data-frame="${i}" tabindex="0" role="button" aria-label="Inspect ${esc(f.title)}">
-          <div class="frame-media">
-            ${f.image ? `<img src="${esc(f.image)}" alt="${esc(f.title)}" loading="lazy" />` : `<canvas data-scene="${esc(f.scene)}"></canvas>`}
-          </div>
-          <div class="frame-meta">
-            <span class="frame-title">${esc(f.title)}</span>
-            <span class="frame-spec">${esc(f.id)} · ${esc(f.spec)}</span>
-          </div>
+        <article class="frame-card" data-frame="${i}" tabindex="0" role="button">
+          <div class="frame-media">${f.image ? `<img src="${esc(f.image)}" alt="${esc(f.title)}" loading="lazy" />` : `<canvas data-scene="${esc(f.scene)}"></canvas>`}</div>
+          <div class="frame-title">${esc(f.title)}</div>
+          <span class="frame-spec">${esc(f.id)} · ${esc(f.spec)}</span>
           <p class="frame-note">${esc(f.note)}</p>
         </article>`
       )
@@ -772,9 +964,7 @@
 
     function drawAllFrames() {
       grid.querySelectorAll("canvas[data-scene]").forEach((cv) => {
-        if (cv.getBoundingClientRect().width > 0) {
-          renderProceduralScene(cv, cv.getAttribute("data-scene"));
-        }
+        if (cv.getBoundingClientRect().width > 0) renderProceduralScene(cv, cv.getAttribute("data-scene"));
       });
     }
     onCinemaShown = drawAllFrames;
@@ -782,96 +972,61 @@
     window.addEventListener("resize", drawAllFrames);
 
     $("cinemaStudy").innerHTML = (CFG.cinemaStudy || [])
-      .map(
-        (s) => `
-        <div class="study-item">
-          <div class="study-name">${esc(s.name)}</div>
-          <p class="study-detail">${esc(s.detail)}</p>
-        </div>`
-      )
+      .map((s) => `<div><div class="study-name">${esc(s.name)}</div><p class="study-detail">${esc(s.detail)}</p></div>`)
       .join("");
 
-    const lb = $("lightbox");
-    const lbStage = $("lbStage");
-    function openLightbox(idx) {
-      const f = frames[idx];
-      if (!f) return;
+    const lb = $("lightbox"), lbStage = $("lbStage");
+    function openLB(idx) {
+      const f = frames[idx]; if (!f) return;
       $("lbMeta").textContent = `${f.id} // ${f.title} — ${f.spec}`;
       $("lbCaption").textContent = f.note;
-      lbStage.innerHTML = f.image
-        ? `<img src="${esc(f.image)}" alt="${esc(f.title)}" />`
-        : `<canvas id="lbCanvas"></canvas>`;
+      lbStage.innerHTML = f.image ? `<img src="${esc(f.image)}" alt="${esc(f.title)}" />` : `<canvas id="lbCanvas"></canvas>`;
       lb.classList.add("open");
-      if (!f.image) {
-        requestAnimationFrame(() => {
-          const cv = $("lbCanvas");
-          if (cv) renderProceduralScene(cv, f.scene);
-        });
-      }
+      if (!f.image) requestAnimationFrame(() => { const cv = $("lbCanvas"); if (cv) renderProceduralScene(cv, f.scene); });
     }
-    function closeLightbox() { lb.classList.remove("open"); }
-
-    grid.querySelectorAll(".frame-card").forEach((card) => {
-      const idx = Number(card.getAttribute("data-frame"));
-      card.addEventListener("click", () => openLightbox(idx));
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLightbox(idx); }
-      });
+    grid.querySelectorAll(".frame-card").forEach((c) => {
+      const idx = Number(c.getAttribute("data-frame"));
+      c.addEventListener("click", () => openLB(idx));
     });
-    $("lbClose").addEventListener("click", closeLightbox);
-    lb.addEventListener("click", (e) => { if (e.target === lb) closeLightbox(); });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && lb.classList.contains("open")) closeLightbox();
-    });
-  }
+    $("lbClose").addEventListener("click", () => lb.classList.remove("open"));
+    lb.addEventListener("click", (e) => { if (e.target === lb) lb.classList.remove("open"); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") lb.classList.remove("open"); });
 
-  // ---------- 5. DEVICES & NOTES ----------
-  function initDevices() {
     $("deviceList").innerHTML = (CFG.devices || [])
       .map(
         (d) => `
-        <div class="device-card">
-          <div class="dev-top">
-            <span class="dev-name">${esc(d.device)}</span>
-            <span class="dev-state">${esc(d.state)}</span>
-          </div>
+        <div class="device-entry">
+          <div class="dev-top"><span class="dev-name">${esc(d.device)}</span><span class="dev-state">${esc(d.state)}</span></div>
           <div class="dev-build">${esc(d.build)}</div>
           <p class="dev-note">${esc(d.note)}</p>
         </div>`
       )
       .join("");
-  }
 
-  function initNotes() {
-    const list = $("notesList");
-    list.innerHTML = (CFG.notes || [])
+    const notesEl = $("notesList");
+    notesEl.innerHTML = (CFG.notes || [])
       .map(
         (n, i) => `
         <article class="note-entry ${i === 0 ? "open" : ""}">
           <button type="button" class="note-trigger" aria-expanded="${i === 0 ? "true" : "false"}">
-            <span class="note-num">${esc(n.date)}</span>
-            <div>
-              <span class="note-title">${esc(n.title)}</span>
-              <span class="note-topic">${esc(n.topic)}</span>
-            </div>
+            <div><span class="note-title">${esc(n.title)}</span><span class="note-topic">${esc(n.date)} · ${esc(n.topic)}</span></div>
             <span class="note-plus">${i === 0 ? "−" : "+"}</span>
           </button>
           <div class="note-body">${esc(n.body)}</div>
         </article>`
       )
       .join("");
-
-    list.querySelectorAll(".note-trigger").forEach((btn) => {
+    notesEl.querySelectorAll(".note-trigger").forEach((btn) => {
       btn.addEventListener("click", () => {
         const entry = btn.closest(".note-entry");
-        const isOpen = entry.classList.toggle("open");
-        btn.setAttribute("aria-expanded", String(isOpen));
-        btn.querySelector(".note-plus").textContent = isOpen ? "−" : "+";
+        const open = entry.classList.toggle("open");
+        btn.setAttribute("aria-expanded", String(open));
+        btn.querySelector(".note-plus").textContent = open ? "−" : "+";
       });
     });
   }
 
-  // ---------- 6. CHESS (STOCKFISH 10 + NEO SVG + SMOOTH DRAG-AND-DROP) ----------
+  // ---------- 6. CHESS (STOCKFISH 10 + NEO SVG + DRAG-AND-DROP) ----------
   function initChess() {
     const chessCfg = CFG.chess || {};
     $("chessBlurb").textContent = chessCfg.blurb || "";
@@ -883,53 +1038,18 @@
     }
 
     function pieceSVG(code) {
-      const isW = code[0] === "w";
-      const t = code[1];
+      const isW = code[0] === "w", t = code[1];
       const fill = isW ? "#f8f7f3" : "#2f2d2b";
       const shade = isW ? "rgba(0,0,0,0.11)" : "rgba(0,0,0,0.28)";
       const stroke = isW ? "#262421" : "#151413";
       const detail = isW ? "#262421" : "#d6d1c7";
       const shapes = {
-        P: `
-          <path d="M22.5 9.2c-2.6 0-4.7 2.1-4.7 4.7 0 1.4.6 2.7 1.6 3.5-2.1 1-3.3 2.5-3.3 4.2 0 1 .4 1.9 1.1 2.5-3.3 2.3-5.3 6.1-5.7 11.4 0 .8.6 1.5 1.5 1.5h19c.9 0 1.5-.7 1.5-1.5-.4-5.3-2.4-9.1-5.7-11.4.7-.6 1.1-1.5 1.1-2.5 0-1.7-1.2-3.2-3.3-4.2 1-.8 1.6-2.1 1.6-3.5 0-2.6-2.1-4.7-4.7-4.7z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
-          <path d="M22.5 9.8c2.2 0 4 1.8 4 4.1 0 1.4-.7 2.5-1.6 3.3 1.9.9 3 2.2 3 3.9 0 1-.4 1.8-1 2.4 3 2.1 4.9 5.7 5.3 10.8 0 .5-.3.9-.8.9h-4.6c-.4-5.2-1.8-9.2-4.3-11.5v-13.9z" fill="${shade}"/>
-          <path d="M16.2 24.1h12.6" stroke="${detail}" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
-        `,
-        R: `
-          <path d="M12.5 10h4.5v3.5h3.2V10h4.6v3.5H28V10h4.5v7.5l-3.2 2.8v10.2l3.7 3.2V37H12v-3.3l3.7-3.2V20.3l-3.2-2.8V10z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
-          <path d="M25.5 10h7v7.5l-3.2 2.8v10.2l3.7 3.2V37h-6.5v-3.3l-1-3.2V20.3l0-10.3z" fill="${shade}"/>
-          <path d="M15.7 20.3h13.6M15.7 30.5h13.6M13.5 33.7h18" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
-        `,
-        N: `
-          <path d="M12 37v-3.2c0-.7.4-1.3 1-1.6 1.8-.9 3.6-3.4 4.1-6.5.2-1.2.1-2.5-.4-3.7-1.7.7-3.4 1.8-4.8 2.4-1 .4-2.1-.1-2.5-1.1l-.7-1.9c-.3-.8 0-1.7.7-2.2 2.9-2.2 5.4-5.5 7.4-8.4.4-.6 1.1-1 1.8-1h.8l1.2-2.5c.3-.6 1.1-.7 1.5-.2l1.8 2.2c5.4.5 9.8 4.4 10.6 10.6.6 4.7-.6 9.8-2.6 13.7.7.4 1.1 1 1.1 1.8V37H12z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
-          <path d="M24 10.8c4.8.7 8.4 4.3 9.1 9.8.5 4.4-.5 9.2-2.4 12.8l.9 1.1V37h-5.8c2-4 3.4-9.2 2.8-14.5-.5-4.3-2.2-8.2-4.6-11.7z" fill="${shade}"/>
-          <circle cx="17.8" cy="15.8" r="1.25" fill="${detail}"/>
-          <path d="M12.6 20.8c.5-.3 1-.3 1.4 0M14.5 33.4h16.2" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.75"/>
-        `,
-        B: `
-          <circle cx="22.5" cy="8.6" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
-          <path d="M22.5 11.4c-5.4 3.4-8.2 8.2-7.1 14.3.3 1.7 1.3 3.1 2.7 3.9l-2.3 2.9c-.4.5-.3 1.2.1 1.6L12 37h21l-3.9-2.9c.4-.4.5-1.1.1-1.6l-2.3-2.9c1.4-.8 2.4-2.2 2.7-3.9 1.1-6.1-1.7-10.9-7.1-14.3z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
-          <path d="M22.5 12c4.7 3.2 7.2 7.8 6.3 13.4-.3 1.6-1.2 2.8-2.5 3.6l2.2 2.8 3.6 4.4h-6.8l-2.8-5.5V12z" fill="${shade}"/>
-          <path d="M20.2 18.2l5.4-5.4" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round"/>
-          <path d="M17.5 29.4h10M15.8 33.4h13.4" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
-        `,
-        Q: `
-          <path d="M12.2 37l1.3-4.2L8.5 16.5l5.8 6.3 1.4-9.1 4.8 7.5 2-9.6 2 9.6 4.8-7.5 1.4 9.1 5.8-6.3-5 16.3L32.8 37H12.2z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
-          <path d="M22.5 11.6l2 9.6 4.8-7.5 1.4 9.1 5.8-6.3-5 16.3L32.8 37h-6.6l1-4.2-4.7-21.2z" fill="${shade}"/>
-          <circle cx="8.3" cy="14.6" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-          <circle cx="15.5" cy="11.8" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-          <circle cx="22.5" cy="9.8" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-          <circle cx="29.5" cy="11.8" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-          <circle cx="36.7" cy="14.6" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/>
-          <path d="M14.2 32.5h16.6M13.2 35h18.6" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
-        `,
-        K: `
-          <path d="M22.5 5.8v7.6M19.2 8.9h6.6" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M22.5 6.4v6.4M19.8 8.9h5.4" stroke="${isW ? "#f8f7f3" : "#d6d1c7"}" stroke-width="1" stroke-linecap="round" opacity="0.45"/>
-          <path d="M12.8 37l1.2-3.8c-4.7-3.4-6.3-10.2-3.4-14.5 2.4-3.5 7.4-3.6 10.4-.6l1.5 1.5 1.5-1.5c3-3 8-2.9 10.4.6 2.9 4.3 1.3 11.1-3.4 14.5L32.2 37H12.8z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
-          <path d="M22.5 19.6l1.5-1.5c3-3 8-2.9 10.4.6 2.9 4.3 1.3 11.1-3.4 14.5L32.2 37h-6.8l.9-3.8c2.6-2.8 3.6-7.8 1.5-11.2-.8-1.4-2.8-2.4-5.3-2.4z" fill="${shade}"/>
-          <path d="M22.5 19.8v11.8M14.4 33h16.2M13.6 35.2h17.8" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
-        `
+        P: `<path d="M22.5 9.2c-2.6 0-4.7 2.1-4.7 4.7 0 1.4.6 2.7 1.6 3.5-2.1 1-3.3 2.5-3.3 4.2 0 1 .4 1.9 1.1 2.5-3.3 2.3-5.3 6.1-5.7 11.4 0 .8.6 1.5 1.5 1.5h19c.9 0 1.5-.7 1.5-1.5-.4-5.3-2.4-9.1-5.7-11.4.7-.6 1.1-1.5 1.1-2.5 0-1.7-1.2-3.2-3.3-4.2 1-.8 1.6-2.1 1.6-3.5 0-2.6-2.1-4.7-4.7-4.7z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/><path d="M22.5 9.8c2.2 0 4 1.8 4 4.1 0 1.4-.7 2.5-1.6 3.3 1.9.9 3 2.2 3 3.9 0 1-.4 1.8-1 2.4 3 2.1 4.9 5.7 5.3 10.8 0 .5-.3.9-.8.9h-4.6c-.4-5.2-1.8-9.2-4.3-11.5v-13.9z" fill="${shade}"/><path d="M16.2 24.1h12.6" stroke="${detail}" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>`,
+        R: `<path d="M12.5 10h4.5v3.5h3.2V10h4.6v3.5H28V10h4.5v7.5l-3.2 2.8v10.2l3.7 3.2V37H12v-3.3l3.7-3.2V20.3l-3.2-2.8V10z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/><path d="M25.5 10h7v7.5l-3.2 2.8v10.2l3.7 3.2V37h-6.5v-3.3l-1-3.2V20.3l0-10.3z" fill="${shade}"/><path d="M15.7 20.3h13.6M15.7 30.5h13.6M13.5 33.7h18" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>`,
+        N: `<path d="M12 37v-3.2c0-.7.4-1.3 1-1.6 1.8-.9 3.6-3.4 4.1-6.5.2-1.2.1-2.5-.4-3.7-1.7.7-3.4 1.8-4.8 2.4-1 .4-2.1-.1-2.5-1.1l-.7-1.9c-.3-.8 0-1.7.7-2.2 2.9-2.2 5.4-5.5 7.4-8.4.4-.6 1.1-1 1.8-1h.8l1.2-2.5c.3-.6 1.1-.7 1.5-.2l1.8 2.2c5.4.5 9.8 4.4 10.6 10.6.6 4.7-.6 9.8-2.6 13.7.7.4 1.1 1 1.1 1.8V37H12z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/><path d="M24 10.8c4.8.7 8.4 4.3 9.1 9.8.5 4.4-.5 9.2-2.4 12.8l.9 1.1V37h-5.8c2-4 3.4-9.2 2.8-14.5-.5-4.3-2.2-8.2-4.6-11.7z" fill="${shade}"/><circle cx="17.8" cy="15.8" r="1.25" fill="${detail}"/><path d="M12.6 20.8c.5-.3 1-.3 1.4 0M14.5 33.4h16.2" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.75"/>`,
+        B: `<circle cx="22.5" cy="8.6" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/><path d="M22.5 11.4c-5.4 3.4-8.2 8.2-7.1 14.3.3 1.7 1.3 3.1 2.7 3.9l-2.3 2.9c-.4.5-.3 1.2.1 1.6L12 37h21l-3.9-2.9c.4-.4.5-1.1.1-1.6l-2.3-2.9c1.4-.8 2.4-2.2 2.7-3.9 1.1-6.1-1.7-10.9-7.1-14.3z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/><path d="M22.5 12c4.7 3.2 7.2 7.8 6.3 13.4-.3 1.6-1.2 2.8-2.5 3.6l2.2 2.8 3.6 4.4h-6.8l-2.8-5.5V12z" fill="${shade}"/><path d="M20.2 18.2l5.4-5.4" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round"/><path d="M17.5 29.4h10M15.8 33.4h13.4" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>`,
+        Q: `<path d="M12.2 37l1.3-4.2L8.5 16.5l5.8 6.3 1.4-9.1 4.8 7.5 2-9.6 2 9.6 4.8-7.5 1.4 9.1 5.8-6.3-5 16.3L32.8 37H12.2z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/><path d="M22.5 11.6l2 9.6 4.8-7.5 1.4 9.1 5.8-6.3-5 16.3L32.8 37h-6.6l1-4.2-4.7-21.2z" fill="${shade}"/><circle cx="8.3" cy="14.6" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/><circle cx="15.5" cy="11.8" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/><circle cx="22.5" cy="9.8" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/><circle cx="29.5" cy="11.8" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/><circle cx="36.7" cy="14.6" r="2.1" fill="${fill}" stroke="${stroke}" stroke-width="1.45"/><path d="M14.2 32.5h16.6M13.2 35h18.6" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>`,
+        K: `<path d="M22.5 5.8v7.6M19.2 8.9h6.6" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/><path d="M22.5 6.4v6.4M19.8 8.9h5.4" stroke="${isW ? "#f8f7f3" : "#d6d1c7"}" stroke-width="1" stroke-linecap="round" opacity="0.45"/><path d="M12.8 37l1.2-3.8c-4.7-3.4-6.3-10.2-3.4-14.5 2.4-3.5 7.4-3.6 10.4-.6l1.5 1.5 1.5-1.5c3-3 8-2.9 10.4.6 2.9 4.3 1.3 11.1-3.4 14.5L32.2 37H12.8z" fill="${fill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/><path d="M22.5 19.6l1.5-1.5c3-3 8-2.9 10.4.6 2.9 4.3 1.3 11.1-3.4 14.5L32.2 37h-6.8l.9-3.8c2.6-2.8 3.6-7.8 1.5-11.2-.8-1.4-2.8-2.4-5.3-2.4z" fill="${shade}"/><path d="M22.5 19.8v11.8M14.4 33h16.2M13.6 35.2h17.8" stroke="${detail}" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>`
       };
       return `<svg class="chess-piece" viewBox="0 0 45 45" aria-hidden="true">${shapes[t] || ""}</svg>`;
     }
@@ -951,10 +1071,7 @@
       const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
       board = Array.from({ length: 8 }, () => Array(8).fill(null));
       for (let c = 0; c < 8; c++) {
-        board[0][c] = "b" + back[c];
-        board[1][c] = "bP";
-        board[6][c] = "wP";
-        board[7][c] = "w" + back[c];
+        board[0][c] = "b" + back[c]; board[1][c] = "bP"; board[6][c] = "wP"; board[7][c] = "w" + back[c];
       }
       turn = "w"; selected = null; legalTargets = []; lastMove = null; moveHistory = [];
       castling = { wK: true, wQ: true, bK: true, bQ: true }; enPassant = null; gameOver = false; snapshots = [];
@@ -972,35 +1089,21 @@
     function isSquareAttacked(b, tr, tc, byColor) {
       const pr = byColor === "w" ? tr + 1 : tr - 1;
       for (const dc of [-1, 1]) if (inBounds(pr, tc + dc) && b[pr][tc + dc] === byColor + "P") return true;
-      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-        if (inBounds(tr + dr, tc + dc) && b[tr + dr][tc + dc] === byColor + "N") return true;
-      }
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        if ((dr || dc) && inBounds(tr + dr, tc + dc) && b[tr + dr][tc + dc] === byColor + "K") return true;
-      }
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) if (inBounds(tr + dr, tc + dc) && b[tr + dr][tc + dc] === byColor + "N") return true;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && inBounds(tr + dr, tc + dc) && b[tr + dr][tc + dc] === byColor + "K") return true;
       for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
         let r = tr + dr, c = tc + dc;
-        while (inBounds(r, c)) {
-          const p = b[r][c];
-          if (p) { if (p === byColor + "R" || p === byColor + "Q") return true; break; }
-          r += dr; c += dc;
-        }
+        while (inBounds(r, c)) { const p = b[r][c]; if (p) { if (p === byColor + "R" || p === byColor + "Q") return true; break; } r += dr; c += dc; }
       }
       for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
         let r = tr + dr, c = tc + dc;
-        while (inBounds(r, c)) {
-          const p = b[r][c];
-          if (p) { if (p === byColor + "B" || p === byColor + "Q") return true; break; }
-          r += dr; c += dc;
-        }
+        while (inBounds(r, c)) { const p = b[r][c]; if (p) { if (p === byColor + "B" || p === byColor + "Q") return true; break; } r += dr; c += dc; }
       }
       return false;
     }
 
     function inCheck(b, color) {
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        if (b[r][c] === color + "K") return isSquareAttacked(b, r, c, color === "w" ? "b" : "w");
-      }
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === color + "K") return isSquareAttacked(b, r, c, color === "w" ? "b" : "w");
       return false;
     }
 
@@ -1025,10 +1128,10 @@
       const p = b[r][c]; if (!p) return [];
       const color = colorOf(p), opp = color === "w" ? "b" : "w", type = typeOf(p), out = [];
       if (type === "P") {
-        const dir = color === "w" ? -1 : 1, startRow = color === "w" ? 6 : 1;
+        const dir = color === "w" ? -1 : 1, sr = color === "w" ? 6 : 1;
         if (inBounds(r + dir, c) && !b[r + dir][c]) {
           out.push({ fr: r, fc: c, tr: r + dir, tc: c });
-          if (r === startRow && !b[r + dir * 2][c]) out.push({ fr: r, fc: c, tr: r + dir * 2, tc: c });
+          if (r === sr && !b[r + dir * 2][c]) out.push({ fr: r, fc: c, tr: r + dir * 2, tc: c });
         }
         for (const dc of [-1, 1]) {
           const nr = r + dir, nc = c + dc;
@@ -1061,10 +1164,8 @@
         }
         const home = color === "w" ? 7 : 0;
         if (r === home && c === 4 && !isSquareAttacked(b, home, 4, opp)) {
-          if (cast[color + "K"] && !b[home][5] && !b[home][6] && b[home][7] === color + "R" &&
-              !isSquareAttacked(b, home, 5, opp) && !isSquareAttacked(b, home, 6, opp)) out.push({ fr: r, fc: c, tr: home, tc: 6, castle: "K" });
-          if (cast[color + "Q"] && !b[home][1] && !b[home][2] && !b[home][3] && b[home][0] === color + "R" &&
-              !isSquareAttacked(b, home, 3, opp) && !isSquareAttacked(b, home, 2, opp)) out.push({ fr: r, fc: c, tr: home, tc: 2, castle: "Q" });
+          if (cast[color + "K"] && !b[home][5] && !b[home][6] && b[home][7] === color + "R" && !isSquareAttacked(b, home, 5, opp) && !isSquareAttacked(b, home, 6, opp)) out.push({ fr: r, fc: c, tr: home, tc: 6, castle: "K" });
+          if (cast[color + "Q"] && !b[home][1] && !b[home][2] && !b[home][3] && b[home][0] === color + "R" && !isSquareAttacked(b, home, 3, opp) && !isSquareAttacked(b, home, 2, opp)) out.push({ fr: r, fc: c, tr: home, tc: 2, castle: "Q" });
         }
       }
       return out;
@@ -1075,8 +1176,7 @@
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         if (colorOf(b[r][c]) !== color) continue;
         for (const m of pseudoMovesFor(b, cast, ep, r, c)) {
-          const sim = cloneState(b, cast, ep);
-          applyMoveOn(sim, m);
+          const sim = cloneState(b, cast, ep); applyMoveOn(sim, m);
           if (!inCheck(sim.b, color)) legal.push(m);
         }
       }
@@ -1094,9 +1194,7 @@
     function updateMoveListUI() {
       if (!moveHistory.length) { $("chessMoves").textContent = "No moves played yet."; return; }
       const pairs = [];
-      for (let i = 0; i < moveHistory.length; i += 2) {
-        pairs.push(`${Math.floor(i / 2) + 1}. ${moveHistory[i]}${moveHistory[i + 1] ? " " + moveHistory[i + 1] : ""}`);
-      }
+      for (let i = 0; i < moveHistory.length; i += 2) pairs.push(`${Math.floor(i / 2) + 1}. ${moveHistory[i]}${moveHistory[i + 1] ? " " + moveHistory[i + 1] : ""}`);
       $("chessMoves").textContent = pairs.join("   ");
       $("chessMoves").scrollTop = $("chessMoves").scrollHeight;
     }
@@ -1118,51 +1216,12 @@
           const winner = turn === "b" ? "White" : "Black";
           $("chessStatus").textContent = `Checkmate — ${winner} wins`;
           $("chessComment").textContent = winner === "White" ? '"Well played."' : '"Checkmate. Rematch?"';
-        } else {
-          $("chessStatus").textContent = "Stalemate — Draw";
-          $("chessComment").textContent = '"Stalemate."';
-        }
+        } else { $("chessStatus").textContent = "Stalemate — Draw"; $("chessComment").textContent = '"Stalemate."'; }
       } else {
         $("chessStatus").textContent = (turn === "w" ? "White to move" : "Thinking...") + (oppInCheck ? " · Check" : "");
       }
       renderBoard();
       return { oppInCheck, capture: Boolean(m.capture) };
-    }
-
-    // Offline fallback evaluator
-    function evalSimple(b) {
-      let s = 0;
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        const p = b[r][c]; if (!p) continue;
-        const center = (r >= 2 && r <= 5 && c >= 2 && c <= 5) ? 14 : 0;
-        const v = PIECE_VAL[p[1]] + center;
-        s += p[0] === "b" ? v : -v;
-      }
-      return s;
-    }
-
-    function abFallback(b, cast, ep, depth, alpha, beta, maxB) {
-      if (depth === 0) return evalSimple(b);
-      const color = maxB ? "b" : "w";
-      const moves = legalMovesForColor(b, cast, ep, color).sort((a, z) => (z.capture ? 1 : 0) - (a.capture ? 1 : 0));
-      if (!moves.length) return inCheck(b, color) ? (maxB ? -90000 : 90000) : 0;
-      if (maxB) {
-        let best = -Infinity;
-        for (const m of moves) {
-          const sim = cloneState(b, cast, ep); applyMoveOn(sim, m);
-          best = Math.max(best, abFallback(sim.b, sim.cast, sim.ep, depth - 1, alpha, beta, false));
-          alpha = Math.max(alpha, best); if (beta <= alpha) break;
-        }
-        return best;
-      } else {
-        let best = Infinity;
-        for (const m of moves) {
-          const sim = cloneState(b, cast, ep); applyMoveOn(sim, m);
-          best = Math.min(best, abFallback(sim.b, sim.cast, sim.ep, depth - 1, alpha, beta, true));
-          beta = Math.min(beta, best); if (beta <= alpha) break;
-        }
-        return best;
-      }
     }
 
     function makeLocalBotMove() {
@@ -1172,14 +1231,14 @@
       let best = -Infinity, chosen = moves[0];
       for (const m of moves) {
         const sim = cloneState(board, castling, enPassant); applyMoveOn(sim, m);
-        const sc = abFallback(sim.b, sim.cast, sim.ep, 1, -Infinity, Infinity, false);
+        let sc = (Math.random() - 0.5) * 15;
+        if (m.capture) sc += (board[m.tr][m.tc] ? PIECE_VAL[typeOf(board[m.tr][m.tc])] : 100);
+        if (isSquareAttacked(sim.b, m.tr, m.tc, "w")) sc -= (PIECE_VAL[typeOf(sim.b[m.tr][m.tc])] || 100) * 0.8;
         if (sc > best) { best = sc; chosen = m; }
       }
-      const info = executeMove(chosen);
-      if (!gameOver) $("chessComment").textContent = `"${pick(info.capture ? COMMENTS.capture : COMMENTS.quiet)}"`;
+      executeMove(chosen);
     }
 
-    // Real Stockfish 10 Web Worker
     const LEVELS = {
       chill:   { skill: 4,  depth: 6,  movetime: 240, label: "stockfish · chill" },
       comfort: { skill: 9,  depth: 10, movetime: 420, label: "stockfish · ~1700" },
@@ -1281,7 +1340,6 @@
       }
     }
 
-    // Delegated pointer drag-and-drop (never destroys squares mid-drag)
     const boardEl = $("chessBoard");
     let dragState = null;
 
@@ -1330,7 +1388,6 @@
       const hit = squareFromPoint(e.clientX, e.clientY);
       if (!hit) return;
       const { r, c } = hit;
-
       const targetMove = legalTargets.find((m) => m.tr === r && m.tc === c);
       if (targetMove) { e.preventDefault(); cleanupDrag(); commitPlayerMove(targetMove); return; }
 
@@ -1411,20 +1468,14 @@
       }
     }
 
-    $("btnResetChess").addEventListener("click", () => {
-      clearTimeout(sfPendingTimer);
-      if (sfReady && sfWorker) sfWorker.postMessage("ucinewgame");
-      resetGame();
-    });
+    $("btnResetChess").addEventListener("click", () => { clearTimeout(sfPendingTimer); if (sfReady && sfWorker) sfWorker.postMessage("ucinewgame"); resetGame(); });
     $("btnUndoChess").addEventListener("click", () => {
       if (!snapshots.length) return;
       clearTimeout(sfPendingTimer);
       const snap = snapshots.pop();
-      board = snap.board; castling = snap.castling; enPassant = snap.enPassant;
-      lastMove = snap.lastMove; moveHistory = snap.moveHistory;
+      board = snap.board; castling = snap.castling; enPassant = snap.enPassant; lastMove = snap.lastMove; moveHistory = snap.moveHistory;
       turn = "w"; selected = null; legalTargets = []; gameOver = false;
-      $("chessStatus").textContent = "White to move";
-      $("chessComment").textContent = '"Takeback accepted."';
+      $("chessStatus").textContent = "White to move"; $("chessComment").textContent = '"Takeback accepted."';
       updateMoveListUI(); renderBoard();
     });
     $("btnFlipChess").addEventListener("click", () => { flipped = !flipped; renderBoard(); });
@@ -1435,8 +1486,8 @@
 
   // ---------- 7. GUESTBOOK ----------
   function initGuestbook() {
-    const KEY = "martheusday_gb_v1";
-    let entries = [{ name: CFG.alias || "martheusday", date: "pinned", text: "Leave a film recommendation, track, or thought." }];
+    const KEY = "martheusday_cozy_gb_v1";
+    let entries = [{ name: CFG.alias || "martheusday", date: "pinned", text: "Leave a film rec, a song, or just say hi." }];
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || "null");
       if (Array.isArray(saved) && saved.length) entries = saved;
@@ -1464,10 +1515,12 @@
 
   // ---------- BOOT ----------
   document.addEventListener("DOMContentLoaded", () => {
-    initPortalShell();
-    initCinema();
-    initDevices();
-    initNotes();
+    initContent();
+    initNavIcons();
+    initHeaderBanner();
+    initWarmStamps();
+    initAnimatedSprites();
+    initCinemaDevicesNotes();
     initChess();
     initGuestbook();
     initRouter();

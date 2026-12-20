@@ -1,61 +1,63 @@
 // ==========================================================================
-// MARTHEUSDAY — PERSONAL NEOCITIES-STYLE PORTAL CONFIG
-// Edit anything here to update your site. Zero build tools required.
+// MARTHEUSDAY — WARM PAPER NEOCITIES CONFIG
+// Edit anything here to personalize your site. Zero build tools needed.
 // ==========================================================================
 
 window.SITE_CONFIG = {
   alias: "martheusday",
   domainLabel: "martheusday.github.io",
-  tagline: "21 · psych · philosophy · cinema · android modding",
+  subtitle: "21 · psychology · philosophy · cinematography · custom roms",
   location: "PH · UTC+8",
-  status: "late night framing, music & 1700 rapid",
+  feeling: "quiet & curious",
+  statusNote: "studying framing, tinkering under the hood, and playing 1700 chess while music runs.",
 
-  // Default theme skin: "mono" | "35mm" | "paper" | "crt"
-  defaultTheme: "mono",
+  // Default look: "paper" (warm archival cream) | "night" (warm darkroom toggle)
+  defaultTheme: "paper",
 
-  // Optional avatar image (e.g. "./stills/avatar.jpg") — leave null for procedural darkroom aperture graphic
-  avatarImage: null,
+  // Optional custom images/GIFs (drop files in ./assets/ and point here, or leave null for built-in animated art)
+  bannerImage: null,
+  mascotGif: null,
 
-  // Slow top ticker lines (pauses on hover)
-  ticker: [
-    "welcome to martheusday.github.io",
-    "21 · psychology · philosophy · cinematography · custom roms",
-    "playing ~1700–1800 chess for comfort, not theory",
-    "intp · centrist-left · allergic to bloat and loud certainty",
-    "hand-coded html/css/js · zero frameworks"
+  // Splash "Enter" gate line (clicking Enter starts YouTube Music automatically!)
+  splashLine: "a quiet corner for film frames, philosophy notes, modded phones & 1700 chess.",
+
+  // Home Welcome Letter
+  welcomeHeading: "welcome in!",
+  welcomeParagraphs: [
+    "Hey—I'm Martheus (21). Currently taking psychology, spending way too much time reading philosophy, learning cinematography, and refusing to leave any Android phone on stock firmware.",
+    "Make yourself comfortable, let the music play in the background, flip through the tabs, or drag a piece on the chess board whenever."
   ],
 
-  // Home page intro (conversational, grounded, zero corporate fluff)
-  welcomeTitle: "hey — welcome to my corner of the net.",
-  bio: [
-    "I'm 21, currently taking psychology, with an equal habit of getting lost in philosophy, cinematography, and whatever sits underneath an unlocked Android bootloader.",
-    "I'm learning how to shoot and light scenes—obsessed with how shadow, negative space, and focal length shift how a moment feels before anyone speaks. On the tech side, nothing I own stays stock for long: custom ROMs, root, kernels, and stripping away bloat just to understand the machine.",
-    "INTP, roughly centrist-left, and a ~1700–1800 chess player who mostly plays for quiet focus while music runs in the background."
+  // Cozy Mini FAQ / About Me (classic warm Neocities style)
+  faq: [
+    {
+      q: "what are you into right now?",
+      a: "Studying how natural light and negative space change a scene's emotion, flashing custom ROMs/kernels just to see what's under the hood, and reading epistemology & psychology."
+    },
+    {
+      q: "personality / worldview in one line?",
+      a: "INTP, roughly centrist-left—big on fairness and human dignity, mostly allergic to loud dogma and bloated software."
+    },
+    {
+      q: "how good at chess?",
+      a: "Around 1700–1800. Put a live Stockfish board in the Chess tab mostly for comfort while reading and listening to music."
+    }
   ],
 
-  // "Currently" box on Home
-  currently: [
-    { label: "studying", value: "B.S. Psychology + philosophy rabbit holes" },
-    { label: "learning", value: "Cinematography — lighting ratios & framing" },
-    { label: "tinkering", value: "Custom ROMs, root, kernels, debloating" },
-    { label: "playing", value: "~1700–1800 chess (Stockfish tab is live)" }
-  ],
-
-  // Clickable Margin Quotes (Philosophy & Cinema)
+  // Washi-taped Margin Quotes (click to cycle)
   quotes: [
     { text: "Cinema is a mosaic made of time.", author: "Andrei Tarkovsky" },
     { text: "The limits of my language mean the limits of my world.", author: "Ludwig Wittgenstein" },
     { text: "It's not what you light—it's what you choose not to light.", author: "Cinematography note" },
     { text: "One must imagine Sisyphus happy.", author: "Albert Camus" },
-    { text: "Knowing yourself is the beginning of all wisdom.", author: "Aristotle" },
-    { text: "Simplicity is about subtracting the obvious and adding the meaningful.", author: "John Maeda" }
+    { text: "Simplicity is subtracting the obvious and adding the meaningful.", author: "John Maeda" }
   ],
 
-  // Mini Changelog in Left Sidebar
+  // Mini Update Log (right sidebar)
   changelog: [
-    { date: "dec 21", text: "rebuilt layout as framed neocities portal + 4 skins" },
-    { date: "dec 21", text: "wired yt music playlist, stockfish 10 & neo pieces" },
-    { date: "dec 21", text: "initial launch on martheusday.github.io" }
+    { date: "dec 21", text: "warm paper redesign + animated pixel sprites + enter gate" },
+    { date: "dec 21", text: "wired yt music playlist, stockfish 10 & neo drag pieces" },
+    { date: "dec 21", text: "launched martheusday.github.io" }
   ],
 
   // ------------------------------------------------------------------------
@@ -63,7 +65,7 @@ window.SITE_CONFIG = {
   // ------------------------------------------------------------------------
   music: {
     playlistUrl: "https://music.youtube.com/playlist?list=PL2Zwdup0HCrb-lVWouoZdYz-vsLDEZs9n",
-    label: "YT MUSIC // DECK"
+    label: "now playing"
   },
 
   // ------------------------------------------------------------------------
@@ -77,7 +79,7 @@ window.SITE_CONFIG = {
       spec: "35mm · 2.39:1 · 2800K",
       scene: "tungsten-window",
       image: null,
-      note: "Letting shadows actually fall off instead of lifting every corner. Restraint does half the storytelling."
+      note: "Letting shadows fall off naturally instead of filling every corner. Restraint does half the storytelling."
     },
     {
       id: "02",
@@ -85,7 +87,7 @@ window.SITE_CONFIG = {
       spec: "50mm · f/1.8 · 1/48s",
       scene: "rain-bokeh",
       image: null,
-      note: "Streetlights smearing through wet glass—natural contrast without forcing a stylized grade."
+      note: "Streetlights smearing through wet glass—warm/cool color contrast without forcing a stylized grade."
     },
     {
       id: "03",
@@ -93,7 +95,7 @@ window.SITE_CONFIG = {
       spec: "28mm · 1.85:1 · B&W",
       scene: "corridor",
       image: null,
-      note: "Negative space as emotional weight. Making the subject small inside architecture shifts the whole psychology of a shot."
+      note: "Negative space as emotional weight. Putting a subject small inside architecture shifts the psychology of the shot."
     },
     {
       id: "04",
@@ -109,30 +111,30 @@ window.SITE_CONFIG = {
     { name: "Roger Deakins", detail: "Motivated light, quiet discipline, never showing off." },
     { name: "Christopher Doyle", detail: "Color, humidity, movement—feeling over sterile perfection." },
     { name: "Robby Müller", detail: "Lived-in light and quiet solitude (Paris, Texas; Dead Man)." },
-    { name: "Sven Nykvist", detail: "Window light as psychological portraiture (Bergman)." }
+    { name: "Sven Nykvist", detail: "Natural window light as psychological portraiture (Bergman)." }
   ],
 
   // ------------------------------------------------------------------------
-  // DEVICES & ANDROID MODDING LOG (swap in your actual phones & ROMs)
+  // DEVICES & ANDROID MODDING LOG (replace with your real phones & ROMs)
   // ------------------------------------------------------------------------
   devices: [
     {
       device: "Daily Driver",
       build: "AOSP Custom ROM · Custom Kernel",
-      state: "UNLOCKED · ROOTED (MAGISK)",
-      note: "Debloated stock firmware early. Tuned for clean UI, battery, and actually owning the hardware I paid for."
+      state: "UNLOCKED · ROOTED",
+      note: "Debloated stock firmware early. Tuned for battery, clean UI, and actually owning the hardware I paid for."
     },
     {
       device: "Spare / Test Unit",
       build: "LineageOS / crDroid / GSI tests",
-      state: "TWRP · SURVIVED SOFT-BRICKS",
-      note: "Used for flashing builds, testing modules, and learning how partitions behave when you mess with them."
+      state: "TWRP · LAB RAT",
+      note: "Used for flashing builds, testing Magisk modules, and seeing how partitions behave when you mess with them."
     },
     {
       device: "Toolkit",
       build: "ADB · Fastboot · Magisk · Termux",
       state: "MINIMAL",
-      note: "No gimmicks—just stripping away telemetry, bloat, and arbitrary manufacturer locks."
+      note: "Stripping away telemetry, bloat, and arbitrary locks."
     }
   ],
 
@@ -170,13 +172,13 @@ window.SITE_CONFIG = {
   // CHESS CORNER
   // ------------------------------------------------------------------------
   chess: {
-    blurb: "Around 1700–1800—mostly playing here for quiet comfort while music runs. Pick chill, ~1700, or sharp Stockfish and drag pieces directly.",
+    blurb: "Around 1700–1800—built this mostly for quiet comfort while reading and listening to music. Drag pieces directly or click to move.",
     profileLabel: "chess profile",
-    profileUrl: "" // Optional: paste your Lichess or Chess.com URL here
+    profileUrl: ""
   },
 
   // ------------------------------------------------------------------------
-  // FAVORITES SHELF (SHOWN IN GUESTBOOK / SHRINE TAB)
+  // FAVORITES SHELF (SHRINE / GUESTBOOK TAB)
   // ------------------------------------------------------------------------
   shelf: [
     { category: "THINKERS", items: "Camus · Wittgenstein · Marcus Aurelius · Kahneman" },
