@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>archive — personal site</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="grain-layer" aria-hidden="true"></div>
+
+  <!-- SLIM STICKY TOP BAR -->
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="#about" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span id="brandAlias">m. / archive</span>
+      </a>
+      <nav class="topnav" aria-label="Primary">
+        <a href="#about">about</a>
+        <a href="#cinema">cinema</a>
+        <a href="#devices">devices</a>
+        <a href="#notes">notes</a>
+        <a href="#chess">chess</a>
+        <a href="#guestbook">guestbook</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- 01: ABOUT + AUDIO DECK -->
+    <section id="about" class="section hero-section">
+      <div class="hero-grid">
+        <div>
+          <p class="hero-kicker">
+            <span class="accent-text" id="heroLocation">PH · UTC+8</span>
+            <span id="heroStatus">quietly tinkering &amp; studying framing</span>
+          </p>
+          <h1 class="hero-headline" id="heroHeadline"></h1>
+          <div class="bio-stack" id="bioStack"></div>
+          <div class="meta-strip" id="metaStrip"></div>
+        </div>
+
+        <!-- TACTILE FIELD-RECORDER / MINIDISC AUDIO DECK -->
+        <aside class="audio-deck" id="audioDeck" aria-label="Music player">
+          <div class="deck-top">
+            <span>AUDIO DECK // 01</span>
+            <span class="deck-led" id="deckLed">STANDBY</span>
+          </div>
+
+          <div class="deck-screen">
+            <div class="deck-track-title" id="trackTitle">—</div>
+            <div class="deck-track-artist" id="trackArtist">—</div>
+            <div class="deck-meter-wrap">
+              <canvas id="audioMeter" aria-hidden="true"></canvas>
+            </div>
+            <div class="deck-progress-row">
+              <span id="timeCurrent">00:00</span>
+              <input type="range" id="scrubBar" class="deck-scrub" min="0" max="100" value="0" aria-label="Seek track" />
+              <span id="timeTotal">00:00</span>
+            </div>
+          </div>
+
+          <div class="deck-controls">
+            <div class="transport-btns">
+              <button type="button" class="icon-btn" id="btnPrev" aria-label="Previous track" title="Previous">
+                <svg viewBox="0 0 16 16"><path d="M3 3h2v10H3V3zm3.5 5L14 3v10L6.5 8z"/></svg>
+              </button>
+              <button type="button" class="icon-btn primary" id="btnPlay" aria-label="Play or pause" title="Play / Pause">
+                <svg id="playIcon" viewBox="0 0 16 16"><path d="M4 2.5l9.5 5.5L4 13.5V2.5z"/></svg>
+              </button>
+              <button type="button" class="icon-btn" id="btnNext" aria-label="Next track" title="Next">
+                <svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2V3zM2 3l7.5 5L2 13V3z"/></svg>
+              </button>
+            </div>
+
+            <label class="volume-wrap">
+              <span>VOL</span>
+              <input type="range" id="volumeBar" class="volume-slider" min="0" max="1" step="0.02" value="0.7" aria-label="Volume" />
+            </label>
+          </div>
+
+          <div class="deck-drawer-head">
+            <span>PLAYLIST</span>
+            <label class="file-upload-label" title="Test your own MP3/OGG/WAV right now">
+              + load local audio
+              <input type="file" id="localAudioInput" accept="audio/*" multiple />
+            </label>
+          </div>
+          <ul class="tracklist" id="tracklist"></ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 02: CINEMA & FRAMES -->
+    <section id="cinema" class="section">
+      <div class="section-head">
+        <div>
+          <span class="section-index">02 // Cinematography</span>
+          <h2 class="section-title">Frames, lighting &amp; visual studies</h2>
+        </div>
+        <span class="section-sub">click any frame to inspect</span>
+      </div>
+
+      <div class="frames-grid" id="framesGrid"></div>
+
+      <div class="study-block">
+        <p class="sub-label">Cinematographers &amp; eyes I keep returning to</p>
+        <div class="study-grid" id="cinemaStudy"></div>
+      </div>
+    </section>
+
+    <!-- 03: DEVICES & ANDROID MODDING -->
+    <section id="devices" class="section">
+      <div class="section-head">
+        <div>
+          <span class="section-index">03 // Under the hood</span>
+          <h2 class="section-title">Devices, custom ROMs &amp; modifications</h2>
+        </div>
+        <span class="section-sub">nothing stays stock for long</span>
+      </div>
+
+      <div class="device-list" id="deviceList"></div>
+    </section>
+
+    <!-- 04: PSYCHOLOGY & PHILOSOPHY NOTES -->
+    <section id="notes" class="section">
+      <div class="section-head">
+        <div>
+          <span class="section-index">04 // Psychology &amp; Philosophy</span>
+          <h2 class="section-title">Margin notes &amp; recurring questions</h2>
+        </div>
+        <span class="section-sub">select an entry to read</span>
+      </div>
+
+      <div class="notes-list" id="notesList"></div>
+    </section>
+
+    <!-- 05: CHESS CORNER -->
+    <section id="chess" class="section">
+      <div class="section-head">
+        <div>
+          <span class="section-index">05 // Chess</span>
+          <h2 class="section-title">Quiet board</h2>
+        </div>
+        <span class="section-sub">you play white · casual engine</span>
+      </div>
+
+      <div class="chess-grid">
+        <div class="board-shell">
+          <div class="chess-board" id="chessBoard" aria-label="Interactive chessboard"></div>
+        </div>
+
+        <div class="chess-info">
+          <p class="chess-blurb" id="chessBlurb"></p>
+          <div class="chess-status" id="chessStatus">White to move</div>
+          <p class="chess-comment" id="chessComment">"Let's just see where the middlegame goes."</p>
+          <div class="chess-moves" id="chessMoves">No moves played yet.</div>
+          <div class="chess-actions">
+            <button type="button" class="btn accent" id="btnResetChess">new game</button>
+            <button type="button" class="btn" id="btnFlipChess">flip board</button>
+            <a href="#" id="chessProfileLink" class="btn" style="display:none; text-decoration:none;" target="_blank" rel="noopener">profile ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06: GUESTBOOK & COLOPHON -->
+    <section id="guestbook" class="section">
+      <div class="section-head">
+        <div>
+          <span class="section-index">06 // Margin &amp; Colophon</span>
+          <h2 class="section-title">Leave a line</h2>
+        </div>
+        <span class="section-sub">neocities-ready · zero frameworks</span>
+      </div>
+
+      <div class="bottom-grid">
+        <div>
+          <form class="gb-form" id="gbForm">
+            <input type="text" id="gbName" class="text-input" placeholder="name / handle" maxlength="28" required />
+            <input type="text" id="gbText" class="text-input" placeholder="leave a thought, film rec, or track..." maxlength="200" required />
+            <button type="submit" class="btn accent">sign</button>
+          </form>
+          <div class="gb-list" id="gbList"></div>
+        </div>
+
+        <aside class="colophon-box">
+          <p>Hand-coded static HTML, CSS, and vanilla JavaScript. No frameworks, no tracking scripts, no bloated templates.</p>
+          <p>Edit <code>config.js</code> to swap in your own handle, MP3 files, stills, device log, and essays. Upload the folder directly to Neocities when ready.</p>
+          <div class="accent-switcher">
+            <span>accent:</span>
+            <button type="button" class="swatch-btn" data-set-accent="amber">amber</button>
+            <button type="button" class="swatch-btn" data-set-accent="crimson">crimson</button>
+            <button type="button" class="swatch-btn" data-set-accent="sage">sage</button>
+            <button type="button" class="swatch-btn" data-set-accent="mono">mono</button>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="site-footer">
+        <span id="footerAlias">m. / archive</span>
+        <span>best viewed at night · pure static html/css/js</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- DOCKED PERSISTENT MINI-PLAYER -->
+  <div class="mini-dock" id="miniDock" aria-label="Docked music controls">
+    <div class="mini-dock-inner">
+      <div class="mini-dock-info">
+        <div class="mini-dock-title" id="dockTitle">—</div>
+        <div class="mini-dock-time" id="dockTime">00:00 / 00:00</div>
+      </div>
+      <div class="mini-dock-btns">
+        <button type="button" class="icon-btn" id="dockPrev" aria-label="Previous track">
+          <svg viewBox="0 0 16 16"><path d="M3 3h2v10H3V3zm3.5 5L14 3v10L6.5 8z"/></svg>
+        </button>
+        <button type="button" class="icon-btn primary" id="dockPlay" aria-label="Play or pause">
+          <svg id="dockPlayIcon" viewBox="0 0 16 16"><path d="M4 2.5l9.5 5.5L4 13.5V2.5z"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="dockNext" aria-label="Next track">
+          <svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2V3zM2 3l7.5 5L2 13V3z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX FOR FULL-FRAME VIEWING -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Frame viewer">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span id="lbMeta">01 // 35mm</span>
+        <button type="button" class="btn" id="lbClose">close [esc]</button>
+      </div>
+      <div class="lightbox-stage" id="lbStage"></div>
+      <p class="lightbox-caption" id="lbCaption"></p>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
